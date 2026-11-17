@@ -1,0 +1,104 @@
+/**
+ * Messages and data exchanged between the extension and its webviews (sidebar and package
+ * panel). Only plain data crosses: the webviews never run ahub and never receive a function.
+ */
+
+export type ToolId = 'claude' | 'codex' | 'copilot' | 'cursor';
+
+export interface Card {
+  /** Reference passed to ahub (identity, name@registry…). */
+  ref: string;
+  name: string;
+  description: string;
+  /** Short line under the name: version, tools or "1.0.0 → 1.1.0". */
+  meta: string;
+  tools: ToolId[];
+  /** Page of the package on the catalog site, when known. */
+  webUrl?: string;
+  action: 'install' | 'installed' | 'update' | 'remove';
+}
+
+export interface SidebarState {
+  tab: 'catalog' | 'installed' | 'updates';
+  query: string;
+  tools: ToolId[];
+  loading: boolean;
+  error?: string;
+  catalog: Card[];
+  installed: Card[];
+  updates: Card[];
+  /** Registries that could not be read, as short messages. */
+  warnings: string[];
+}
+
+export interface PackageView {
+  ref: string;
+  name: string;
+  version?: string;
+  description?: string;
+  license?: string;
+  source: string;
+  commit?: string;
+  webUrl?: string;
+  installed: boolean;
+  contents: Array<{ label: string; items: string[] }>;
+  runs: Array<{ kind: 'hook' | 'mcp'; name: string; detail: string }>;
+  scan: {
+    blocked: boolean;
+    critical: number;
+    warning: number;
+    findings: Array<{ severity: string; where: string; message: string }>;
+  };
+  files: Array<{ path: string; size: number; text?: string }>;
+}
+
+export interface PlanView {
+  kind: 'add' | 'update' | 'remove';
+  planHash: string;
+  targets: string[];
+  write: Array<{ path: string; action: 'create' | 'update' | 'conflict' }>;
+  remove: Array<{ path: string; conflict: boolean }>;
+  config: Array<{ path: string; changes: string }>;
+  runs: Array<{ kind: 'hook' | 'mcp'; name: string; detail: string }>;
+  scan: {
+    blocked: boolean;
+    critical: number;
+    warning: number;
+    findings: Array<{ severity: string; where: string; message: string }>;
+  };
+  conflicts: string[];
+  empty: boolean;
+}
+
+export interface PanelState {
+  title: string;
+  pkg?: PackageView;
+  plan?: PlanView;
+  /** Tools must be chosen: none was detected in the project. */
+  chooseTools?: boolean;
+  busy?: string;
+  error?: string;
+  done?: string;
+}
+
+export type FromWebview =
+  | { type: 'ready' }
+  | { type: 'search'; query: string; tools: ToolId[] }
+  | { type: 'tab'; tab: SidebarState['tab'] }
+  | { type: 'open'; ref: string }
+  | { type: 'act'; ref: string; action: 'install' | 'update' | 'remove' }
+  | { type: 'updateAll' }
+  | { type: 'refresh' }
+  | { type: 'openWeb'; url: string }
+  | { type: 'plan'; action: 'install' | 'update' | 'remove'; tools?: ToolId[] }
+  | { type: 'apply'; planHash: string }
+  | { type: 'overwrite' }
+  | { type: 'cancel' };
+
+export type ToWebview = { type: 'sidebar'; state: SidebarState } | { type: 'panel'; state: PanelState };
+
+/** What the webview script needs at start: which screen, and its texts in the editor's language. */
+export interface Boot {
+  mode: 'sidebar' | 'panel';
+  strings: Record<string, string>;
+}

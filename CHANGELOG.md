@@ -5,6 +5,15 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Changed
+
+- New interface in the "Vitrine" style of the catalog site: one sidebar view with Explore, Installed and Updates tabs, cards and tool filters; one panel per package with its content, what it runs, its files and its security check; the plan is shown and applied in that panel.
+- The official Agenteca catalog is searched with no setup (with `ahub` 0.2).
+
+### Added
+
+- `vscode://agenteca.agenteca/open?package=<name>` opens the panel of a package, for the "Open in VS Code" links of the catalog site.
+
 ## [0.1.0] - 2026-11-14
 
 ### Added

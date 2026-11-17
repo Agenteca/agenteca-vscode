@@ -18,27 +18,27 @@ If `ahub` is not in the `PATH`, set its path in the `agenteca.ahubPath` setting.
 
 ## What it does
 
-An **Agenteca** icon in the activity bar opens three views:
+An **Agenteca** icon in the activity bar opens the catalog, in the look of the catalog site:
 
-| View | Content | Actions |
-|---|---|---|
-| **Installed** | Packages of the project | Show content, remove, install a package |
-| **Updates** | Packages with a newer version that respects the manifest | Update, update all |
-| **Catalog** | Packages of the configured registries | Show content, install, search |
+- **Explore**: the official Agenteca catalog and the registries you added, with a search field and filters by tool. Each package is a card (icon, description, tools) with an **Install** button.
+- **Installed**: the packages of the project, to remove them.
+- **Updates**: packages with a newer version that respects the manifest, one by one or all at once.
 
-The same commands are in the Command Palette, under "Agenteca".
+Clicking a package opens its **panel**: what it installs, what it can run on your machine (hooks, MCP servers with their exact command), every file, and the result of the security check, with a link to its page on the catalog site.
+
+Links "Open in VS Code" of the catalog site (`vscode://agenteca.agenteca/open?package=<name>`) open the same panel. The commands are also in the Command Palette, under "Agenteca".
 
 ## Nothing is written without your agreement
 
 Installing, updating or removing always goes like this:
 
-1. The extension asks `ahub` for the **plan** and opens it in the editor: files written or removed, configuration files modified, hooks and MCP servers with their exact command, result of the security scan.
-2. A dialog asks you to **apply** it.
+1. The extension asks `ahub` for the **plan** and shows it in the panel: files written or removed, configuration files modified, hooks and MCP servers with their exact command, result of the security scan.
+2. You **apply** that plan with its button, or cancel.
 3. `ahub` applies that exact plan; if the repository changed in between, it refuses and the new plan has to be read.
 
 - A package whose scan finds a **critical problem** cannot be installed from the extension.
 - A **file edited by hand** is only overwritten or deleted after a separate agreement, which lists those files.
-- The content of a package is shown as read-only **plain text**, never as a rendered preview: it is not trusted.
+- The content of a package is shown as **plain text**, never interpreted: the views have a strict content policy (no remote resource, only the extension's own script), and every text from a package is written as text, not as HTML.
 - The extension is disabled in untrusted workspaces.
 
 ## Languages
@@ -59,7 +59,7 @@ Registries are configured in a terminal: `ahub registry add <url>`.
 ## Checked, not checked
 
 - Checked by the tests: the display logic, the dialogue with the real CLI, the completeness of the translations and, in a real VS Code, activation, the commands, reading a package and an install-then-remove cycle.
-- Not checked: the path through the dialogs (cannot be automated), the look of the views, the translated interface in a VS Code set to another language, and use in Cursor or VSCodium.
+- Not checked: the path through the dialogs (cannot be automated), the translated interface in a VS Code set to another language, and use in Cursor or VSCodium.
 
 ## Development
 

@@ -2,7 +2,7 @@
   "name": "agenteca",
   "displayName": "Agenteca",
   "description": "%description%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "agenteca",
   "license": "Apache-2.0",
   "homepage": "https://github.com/agenteca/agenteca-vscode#readme",
@@ -34,7 +34,9 @@
   ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onUri"
+  ],
   "contributes": {
     "viewsContainers": {
       "activitybar": [
@@ -48,33 +50,12 @@
     "views": {
       "agenteca": [
         {
-          "id": "agenteca.installed",
-          "name": "%view.installed%"
-        },
-        {
-          "id": "agenteca.updates",
-          "name": "%view.updates%"
-        },
-        {
-          "id": "agenteca.catalog",
+          "type": "webview",
+          "id": "agenteca.sidebar",
           "name": "%view.catalog%"
         }
       ]
     },
-    "viewsWelcome": [
-      {
-        "view": "agenteca.installed",
-        "contents": "%welcome.installed%"
-      },
-      {
-        "view": "agenteca.updates",
-        "contents": "%welcome.updates%"
-      },
-      {
-        "view": "agenteca.catalog",
-        "contents": "%welcome.catalog%"
-      }
-    ],
     "commands": [
       {
         "command": "agenteca.refresh",
@@ -122,46 +103,24 @@
     "menus": {
       "view/title": [
         {
-          "command": "agenteca.refresh",
-          "when": "view =~ /^agenteca\\./",
-          "group": "navigation@9"
+          "command": "agenteca.search",
+          "when": "view == agenteca.sidebar",
+          "group": "navigation@1"
         },
         {
           "command": "agenteca.install",
-          "when": "view == agenteca.installed",
-          "group": "navigation@1"
-        },
-        {
-          "command": "agenteca.search",
-          "when": "view == agenteca.catalog",
-          "group": "navigation@1"
+          "when": "view == agenteca.sidebar",
+          "group": "navigation@2"
         },
         {
           "command": "agenteca.updateAll",
-          "when": "view == agenteca.updates",
-          "group": "navigation@1"
-        }
-      ],
-      "view/item/context": [
-        {
-          "command": "agenteca.showPackage",
-          "when": "viewItem =~ /^agenteca\\.(installed|catalog|update)$/",
-          "group": "inline@1"
+          "when": "view == agenteca.sidebar",
+          "group": "navigation@3"
         },
         {
-          "command": "agenteca.install",
-          "when": "viewItem == agenteca.catalog",
-          "group": "inline@2"
-        },
-        {
-          "command": "agenteca.update",
-          "when": "viewItem == agenteca.update",
-          "group": "inline@2"
-        },
-        {
-          "command": "agenteca.remove",
-          "when": "viewItem == agenteca.installed",
-          "group": "inline@3"
+          "command": "agenteca.refresh",
+          "when": "view == agenteca.sidebar",
+          "group": "navigation@9"
         }
       ],
       "commandPalette": [
@@ -215,8 +174,8 @@
   },
   "scripts": {
     "build": "node esbuild.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p webview/tsconfig.json --noEmit",
+    "lint": "eslint src test webview",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:integration": "npm run build && tsc -p test/integration/tsconfig.json && node test/integration/prepare.mjs && vscode-test",

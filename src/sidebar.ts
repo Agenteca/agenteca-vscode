@@ -1,0 +1,136 @@
+import * as vscode from 'vscode';
+import type { InstalledPackageData, SearchResultData } from '@agenteca/cli/client';
+import type { PanelManager } from './panel';
+import type { FromWebview, SidebarState } from './protocol';
+import type { AhubService } from './service';
+import { UserError } from './service';
+import { catalogCards, installedCards, updateCards } from './view-model';
+import { webviewHtml, webviewOptions } from './webview-host';
+
+/** Catalog, installed packages and updates, in one webview of the sidebar. */
+export class SidebarProvider implements vscode.WebviewViewProvider {
+  static readonly viewId = 'agenteca.sidebar';
+  private view: vscode.WebviewView | undefined;
+  private state: SidebarState = {
+    tab: 'catalog',
+    query: '',
+    tools: [],
+    loading: true,
+    catalog: [],
+    installed: [],
+    updates: [],
+    warnings: [],
+  };
+  private results: SearchResultData[] = [];
+  private installedData: InstalledPackageData[] = [];
+  private loadId = 0;
+
+  constructor(
+    private readonly extensionUri: vscode.Uri,
+    private readonly service: AhubService,
+    private readonly panels: PanelManager,
+  ) {}
+
+  resolveWebviewView(view: vscode.WebviewView): void {
+    this.view = view;
+    view.webview.options = webviewOptions(this.extensionUri);
+    view.webview.html = webviewHtml(view.webview, this.extensionUri, 'sidebar');
+    view.webview.onDidReceiveMessage((m: FromWebview) => void this.receive(m));
+    view.onDidChangeVisibility(() => view.visible && this.post());
+  }
+
+  /** Shows the catalog searched for `query`. */
+  async search(query: string): Promise<void> {
+    this.state = { ...this.state, tab: 'catalog', query };
+    await vscode.commands.executeCommand(`${SidebarProvider.viewId}.focus`);
+    await this.load();
+  }
+
+  async refresh(): Promise<void> {
+    await this.load();
+  }
+
+  private post(): void {
+    void this.view?.webview.postMessage({ type: 'sidebar', state: this.state });
+  }
+
+  private filtered() {
+    const tools = this.state.tools;
+    const visible =
+      tools.length === 0
+        ? this.results
+        : this.results.filter((r) => r.tools?.some((x) => (tools as string[]).includes(x)));
+    return catalogCards(visible, this.installedData);
+  }
+
+  private async load(): Promise<void> {
+    const id = ++this.loadId;
+    this.state = { ...this.state, loading: true };
+    this.post();
+    const failure = (e: unknown) => {
+      if (e instanceof UserError && (e.code === 'NO_WORKSPACE' || e.code === 'NOT_FOUND')) return undefined;
+      return e instanceof Error ? e.message : String(e);
+    };
+    let error: string | undefined;
+    const [installed, outdated, found] = await Promise.all([
+      this.service.installed().catch((e: unknown) => ((error ??= failure(e)), [])),
+      this.service.outdated().catch((e: unknown) => ((error ??= failure(e)), [])),
+      this.service.search(this.state.query).catch((e: unknown) => ((error ??= failure(e)), undefined)),
+    ]);
+    if (id !== this.loadId) return;
+    this.installedData = installed;
+    this.results = found?.results ?? [];
+    this.state = {
+      ...this.state,
+      loading: false,
+      ...(error ? { error } : { error: undefined }),
+      installed: installedCards(installed),
+      updates: updateCards(outdated),
+      catalog: this.filtered(),
+      warnings: found?.failures.map((f) => `${f.registry}: ${f.message}`) ?? [],
+    };
+    this.post();
+  }
+
+  private async receive(m: FromWebview): Promise<void> {
+    switch (m.type) {
+      case 'ready':
+        this.post();
+        await this.load();
+        return;
+      case 'tab':
+        this.state = { ...this.state, tab: m.tab };
+        this.post();
+        return;
+      case 'search':
+        this.state = { ...this.state, query: m.query, tools: m.tools };
+        await this.load();
+        return;
+      case 'refresh':
+        await this.load();
+        return;
+      case 'open': {
+        const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(
+          (c) => c.ref === m.ref,
+        );
+        await this.panels.open(m.ref, card?.name ?? m.ref, card?.webUrl);
+        return;
+      }
+      case 'act': {
+        const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(
+          (c) => c.ref === m.ref,
+        );
+        await this.panels.open(m.ref, card?.name ?? m.ref, card?.webUrl, m.action);
+        return;
+      }
+      case 'updateAll':
+        await this.panels.openUpdateAll();
+        return;
+      case 'openWeb':
+        if (/^https?:\/\//.test(m.url)) await vscode.env.openExternal(vscode.Uri.parse(m.url));
+        return;
+      default:
+        return;
+    }
+  }
+}

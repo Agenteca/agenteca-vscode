@@ -1,11 +1,6 @@
 {
   "description": "浏览、安装和更新适用于 Claude Code、Codex、GitHub Copilot 和 Cursor 的 AI 代理包。",
-  "view.installed": "已安装",
-  "view.updates": "更新",
   "view.catalog": "目录",
-  "welcome.installed": "此项目中未安装任何包。\n[安装包](command:agenteca.install)\n[在目录中搜索](command:agenteca.search)",
-  "welcome.updates": "所有包都是最新的。",
-  "welcome.catalog": "目录为空，或尚未配置任何注册表。\n请在终端中添加注册表：`ahub registry add <url>`\n[刷新](command:agenteca.refresh)",
   "command.refresh": "刷新",
   "command.search": "在目录中搜索…",
   "command.install": "安装包…",

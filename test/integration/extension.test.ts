@@ -21,8 +21,8 @@ suite('extension Agenteca', () => {
     }
     const manifest = vscode.extensions.getExtension('agenteca.agenteca')!.packageJSON;
     assert.deepStrictEqual(
-      manifest.contributes.views.agenteca.map((v: { id: string }) => v.id),
-      ['agenteca.installed', 'agenteca.updates', 'agenteca.catalog'],
+      manifest.contributes.views.agenteca.map((v: { id: string; type: string }) => [v.id, v.type]),
+      [['agenteca.sidebar', 'webview']],
     );
   });
 
@@ -31,20 +31,13 @@ suite('extension Agenteca', () => {
     assert.deepStrictEqual(await api.service.installed(), []);
   });
 
-  test('shows the content of a package in a read-only document', async () => {
-    await vscode.commands.executeCommand('agenteca.showPackage', {
-      kind: 'catalog',
-      ref: './local-pkg',
-      label: 'local-pkg',
-      description: '',
-      tooltip: '',
-    });
-    const doc = vscode.window.activeTextEditor?.document;
-    assert.ok(doc, 'no document open');
-    assert.strictEqual(doc.uri.scheme, 'agenteca');
-    assert.ok(doc.getText().includes('# local-pkg 1.0.0'));
-    assert.ok(doc.getText().includes('Bonjour depuis le test.'));
-    assert.strictEqual(doc.isUntitled, false);
+  test('shows a package in its own panel', async () => {
+    await vscode.commands.executeCommand('agenteca.showPackage', './local-pkg');
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    assert.ok(tab, 'no tab open');
+    assert.ok(tab.input instanceof vscode.TabInputWebview, 'the package is not shown in a webview');
+    assert.ok((tab.input as vscode.TabInputWebview).viewType.endsWith('agenteca.package'));
+    assert.strictEqual(tab.label, './local-pkg');
   });
 
   test("installs then removes a package through the extension's service", async () => {

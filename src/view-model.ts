@@ -1,0 +1,192 @@
+import type {
+  ChangeData,
+  InfoData,
+  InstalledPackageData,
+  OutdatedPackageData,
+  SearchResultData,
+} from '@agenteca/cli/client';
+import { hasChanges } from './model';
+import type { Card, PackageView, PlanView, ToolId } from './protocol';
+import { t } from './l10n';
+
+/** Pure logic of the webviews, with no dependency on the VS Code API: testable as is. */
+
+const TOOL_IDS: ToolId[] = ['claude', 'codex', 'copilot', 'cursor'];
+const asTools = (list: string[] | undefined): ToolId[] =>
+  (list ?? []).filter((x): x is ToolId => (TOOL_IDS as string[]).includes(x));
+
+const installedRef = (p: InstalledPackageData) =>
+  p.source === 'local' ? p.identity.replace(/^local:/, '') : p.identity;
+
+export function installedCards(packages: InstalledPackageData[]): Card[] {
+  return packages
+    .filter((p) => p.direct)
+    .map((p) => ({
+      ref: installedRef(p),
+      name: p.name,
+      description: t('{0} managed file(s)', [p.files.length + p.mergedFiles.length]),
+      meta: p.resolvedTag ?? p.version ?? (p.commit ? p.commit.slice(0, 7) : ''),
+      tools: asTools(p.targets),
+      action: 'remove' as const,
+    }));
+}
+
+export function updateCards(packages: OutdatedPackageData[]): Card[] {
+  return packages
+    .filter((p) => p.outdated)
+    .map((p) => ({
+      ref: p.identity,
+      name: p.name,
+      description: t('Latest version: {0}', [p.latest]),
+      meta: `${p.current} → ${p.wanted}`,
+      tools: [],
+      action: 'update' as const,
+    }));
+}
+
+/** Catalog results; a package already installed (same name) is marked as such. */
+export function catalogCards(results: SearchResultData[], installed: InstalledPackageData[]): Card[] {
+  const names = new Set(installed.filter((p) => p.direct).map((p) => p.name));
+  return results.map((r) => ({
+    ref: `${r.name}@${r.registry}`,
+    name: r.name,
+    description: r.description ?? t('No description.'),
+    meta: r.version ?? '',
+    tools: asTools(r.tools),
+    ...(r.webUrl ? { webUrl: r.webUrl } : {}),
+    action: names.has(r.name) ? ('installed' as const) : ('install' as const),
+  }));
+}
+
+const scanView = (scan: InfoData['scan']): PackageView['scan'] => ({
+  blocked: scan.blocked,
+  critical: scan.summary.critical,
+  warning: scan.summary.warning,
+  findings: scan.findings.map((f) => ({
+    severity: f.severity,
+    where: `${f.path}:${f.line}`,
+    message: f.message,
+  })),
+});
+
+export function packageView(info: InfoData, ref: string, installed: boolean, webUrl?: string): PackageView {
+  const c = info.contents;
+  const contents = [
+    { label: t('Skills'), items: c.skills },
+    { label: t('Agents'), items: c.agents },
+    { label: t('Commands'), items: c.commands },
+    { label: t('Instructions'), items: c.instructions },
+    { label: t('Hooks (commands run automatically)'), items: c.hooks },
+    { label: t('MCP servers'), items: c.mcpServers },
+  ].filter((s) => s.items.length > 0);
+  return {
+    ref,
+    name: info.name,
+    ...(info.version ? { version: info.version } : {}),
+    ...(info.description ? { description: info.description } : {}),
+    ...(info.license ? { license: info.license } : {}),
+    source: info.dep,
+    ...(info.commit ? { commit: info.commit } : {}),
+    ...((webUrl ?? info.webUrl) ? { webUrl: (webUrl ?? info.webUrl)! } : {}),
+    installed,
+    contents,
+    runs: [
+      ...c.hooks.map((h) => ({
+        kind: 'hook' as const,
+        name: h,
+        detail: t('run by your tool at certain moments'),
+      })),
+      ...info.mcpServers.map((m) => ({
+        kind: 'mcp' as const,
+        name: m.name,
+        detail: m.command ? [m.command, ...(m.args ?? [])].join(' ') : (m.url ?? ''),
+      })),
+    ],
+    scan: scanView(info.scan),
+    files: info.files.map((f) => ({
+      path: f.path,
+      size: f.size,
+      ...(f.text !== undefined ? { text: f.text } : {}),
+    })),
+  };
+}
+
+export function planView(kind: PlanView['kind'], plan: ChangeData): PlanView {
+  return {
+    kind,
+    planHash: plan.planHash,
+    targets: plan.targets,
+    write: plan.files
+      .filter((f) => f.action !== 'unchanged')
+      .map((f) => ({ path: f.path, action: f.action as 'create' | 'update' | 'conflict' })),
+    remove: plan.removals
+      .filter((r) => r.action !== 'missing')
+      .map((r) => ({ path: r.path, conflict: r.action === 'conflict' })),
+    config: plan.configFiles
+      .filter((c) => c.action !== 'unchanged')
+      .map((c) => ({ path: c.path, changes: c.changes.join(', ') })),
+    runs: plan.executables.map((e) => ({
+      kind: e.kind === 'hook' ? ('hook' as const) : ('mcp' as const),
+      name: e.name,
+      detail: `${e.command} (${e.target}, ${e.detail})`,
+    })),
+    scan: scanView(plan.scan),
+    conflicts: plan.conflicts.filter((c) => c.reason !== 'merge').map((c) => c.path),
+    empty: !hasChanges(plan),
+  };
+}
+
+/** Texts of the webviews, in the language of the editor. */
+export function webviewStrings() {
+  return {
+    search: t('Search the catalog'),
+    explore: t('Explore'),
+    installedTab: t('Installed'),
+    updatesTab: t('Updates'),
+    install: t('Install'),
+    installed: t('Installed'),
+    update: t('Update'),
+    remove: t('Remove'),
+    updateAll: t('Update all'),
+    refresh: t('Refresh'),
+    loading: t('Loading…'),
+    noResult: t('Agenteca: no package found.'),
+    nothingInstalled: t('Nothing installed in this project yet.'),
+    upToDate: t('Everything is up to date.'),
+    seeOnAgenteca: t('See on Agenteca'),
+    overview: t('Overview'),
+    contents: t('Contents'),
+    security: t('Security check'),
+    chooseFile: t('Choose a file to read it.'),
+    notShown: t('not shown'),
+    whatItInstalls: t('What this package installs'),
+    whatRuns: t('What can run on this machine'),
+    nothingRuns: t('No hook and no MCP server: this package starts no program.'),
+    nothingToReport: t('Nothing to report.'),
+    critical: t('critical'),
+    warnings: t('warning(s)'),
+    blocked: t('The security check blocks this package: installation is refused.'),
+    source: t('Source'),
+    license: t('License'),
+    revision: t('Revision'),
+    planTitle: t('Plan'),
+    planFor: t('Tools:'),
+    planWrite: t('Files written or changed'),
+    planRemove: t('Files removed'),
+    planConfig: t('Configuration files changed (only these entries)'),
+    planRuns: t('What can run'),
+    noScript: t('No script runs during the installation.'),
+    apply: t('Apply this plan'),
+    cancel: t('Cancel'),
+    conflicts: t('These files were edited by hand and would be overwritten or deleted:'),
+    overwrite: t('Overwrite these files'),
+    chooseTools: t('Install for which tools?'),
+    noTool: t('No tool detected in this project'),
+    continue: t('Continue'),
+    nothingToDo: t('Agenteca: everything is up to date, nothing to do.'),
+    hook: t('Hook'),
+    mcp: t('MCP server'),
+    tools: t('Tools'),
+    allTools: t('All tools'),
+  };
+}

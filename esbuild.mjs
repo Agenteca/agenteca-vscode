@@ -13,3 +13,16 @@ await build({
   minify: process.argv.includes('--production'),
   logLevel: 'info',
 });
+
+// Script of the webviews: runs in the browser of the editor, with no access to Node.
+await build({
+  entryPoints: ['webview/main.ts'],
+  outfile: 'dist/webview.js',
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: 'es2022',
+  sourcemap: false,
+  minify: process.argv.includes('--production'),
+  logLevel: 'info',
+});

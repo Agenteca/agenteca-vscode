@@ -1,0 +1,180 @@
+import * as vscode from 'vscode';
+import { t } from './l10n';
+import type { FromWebview, PanelState, ToolId } from './protocol';
+import { type AhubService, type ChangeKind, UserError } from './service';
+import { packageView, planView } from './view-model';
+import { webviewHtml, webviewOptions } from './webview-host';
+
+const ALL = '*';
+
+/**
+ * One panel per package: its content, then the plan of an installation, update or removal,
+ * applied only after the user approves that exact plan (planHash).
+ */
+class PackagePanel {
+  private state: PanelState;
+  private kind: ChangeKind = 'add';
+  private tools: ToolId[] | undefined;
+  private overwrite: string[] = [];
+
+  constructor(
+    readonly panel: vscode.WebviewPanel,
+    private readonly ref: string,
+    title: string,
+    private readonly webUrl: string | undefined,
+    private readonly service: AhubService,
+    private readonly onChanged: () => void,
+  ) {
+    this.state = { title };
+    panel.webview.onDidReceiveMessage((m: FromWebview) => void this.receive(m));
+  }
+
+  private post(): void {
+    void this.panel.webview.postMessage({ type: 'panel', state: this.state });
+  }
+
+  private set(changes: Partial<PanelState>): void {
+    this.state = { ...this.state, ...changes };
+    for (const [k, v] of Object.entries(changes))
+      if (v === undefined) delete (this.state as unknown as Record<string, unknown>)[k];
+    this.post();
+  }
+
+  async load(): Promise<void> {
+    if (this.ref === ALL) return;
+    this.set({ busy: t('Agenteca: reading the package…') });
+    try {
+      const [info, installed] = await Promise.all([
+        this.service.info(this.ref),
+        this.service.installed().catch(() => []),
+      ]);
+      const isInstalled = installed.some((p) => p.direct && p.name === info.name);
+      this.set({
+        pkg: packageView(info, this.ref, isInstalled, this.webUrl),
+        busy: undefined,
+        error: undefined,
+      });
+    } catch (e) {
+      this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  async start(action: 'install' | 'update' | 'remove', tools?: ToolId[]): Promise<void> {
+    this.kind = action === 'install' ? 'add' : action;
+    if (tools) this.tools = tools;
+    this.set({
+      busy: t('Agenteca: {0} — computing the plan…', [this.state.title]),
+      error: undefined,
+      done: undefined,
+      chooseTools: undefined,
+    });
+    try {
+      const plan = await this.service.plan(this.kind, this.packages(), this.tools, this.overwrite);
+      this.set({ busy: undefined, plan: planView(this.kind, plan) });
+    } catch (e) {
+      if (e instanceof UserError && e.code === 'NO_TARGET')
+        this.set({ busy: undefined, chooseTools: true, plan: undefined });
+      else this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  private packages(): string[] {
+    return this.ref === ALL ? [] : [this.ref];
+  }
+
+  private async apply(planHash: string): Promise<void> {
+    if (!this.state.plan || this.state.plan.planHash !== planHash || this.state.plan.scan.blocked) return;
+    this.set({ busy: t('Agenteca: {0}…', [this.state.title]) });
+    try {
+      const done = await this.service.apply(this.kind, this.packages(), planHash, this.tools, this.overwrite);
+      this.overwrite = [];
+      const message = t('Agenteca: {0} file(s) written, {1} removed.', [
+        done.result?.written.length ?? 0,
+        done.result?.removed.length ?? 0,
+      ]);
+      this.set({
+        busy: undefined,
+        plan: undefined,
+        done: message,
+        ...(this.state.pkg ? { pkg: { ...this.state.pkg, installed: this.kind !== 'remove' } } : {}),
+      });
+      void vscode.window.showInformationMessage(message);
+      this.onChanged();
+    } catch (e) {
+      this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  private async receive(m: FromWebview): Promise<void> {
+    switch (m.type) {
+      case 'ready':
+        this.post();
+        return;
+      case 'plan':
+        await this.start(m.action, m.tools);
+        return;
+      case 'apply':
+        await this.apply(m.planHash);
+        return;
+      case 'overwrite':
+        // Agreement to lose these files changes the plan: it is computed again, and that plan is shown.
+        this.overwrite = this.state.plan?.conflicts ?? [];
+        await this.start(this.kind === 'add' ? 'install' : this.kind);
+        return;
+      case 'cancel':
+        this.overwrite = [];
+        this.set({ plan: undefined, chooseTools: undefined, error: undefined });
+        return;
+      case 'openWeb':
+        if (/^https?:\/\//.test(m.url)) await vscode.env.openExternal(vscode.Uri.parse(m.url));
+        return;
+      default:
+        return;
+    }
+  }
+}
+
+export class PanelManager {
+  private readonly panels = new Map<string, PackagePanel>();
+
+  constructor(
+    private readonly extensionUri: vscode.Uri,
+    private readonly service: AhubService,
+    private readonly onChanged: () => void,
+  ) {}
+
+  private create(ref: string, title: string, webUrl: string | undefined): PackagePanel {
+    const existing = this.panels.get(ref);
+    if (existing) {
+      existing.panel.reveal();
+      return existing;
+    }
+    const panel = vscode.window.createWebviewPanel('agenteca.package', title, vscode.ViewColumn.Active, {
+      ...webviewOptions(this.extensionUri),
+      retainContextWhenHidden: true,
+    });
+    panel.iconPath = vscode.Uri.joinPath(this.extensionUri, 'media', 'icon.png');
+    panel.webview.html = webviewHtml(panel.webview, this.extensionUri, 'panel');
+    const view = new PackagePanel(panel, ref, title, webUrl, this.service, this.onChanged);
+    this.panels.set(ref, view);
+    panel.onDidDispose(() => this.panels.delete(ref));
+    return view;
+  }
+
+  /** Opens the panel of a package; with `action`, computes its plan at once. */
+  async open(
+    ref: string,
+    name: string,
+    webUrl?: string,
+    action?: 'install' | 'update' | 'remove',
+  ): Promise<void> {
+    const view = this.create(ref, name, webUrl);
+    await view.load();
+    if (action) await view.start(action);
+  }
+
+  async openUpdateAll(): Promise<void> {
+    const view = this.create(ALL, t('Update all packages'), undefined);
+    await view.start('update');
+  }
+}

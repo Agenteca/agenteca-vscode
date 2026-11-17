@@ -1,84 +1,21 @@
 import type { Tool } from '@agenteca/cli/client';
 import * as vscode from 'vscode';
-import {
-  catalogNodes,
-  fileConflicts,
-  hasChanges,
-  installedNodes,
-  packageMarkdown,
-  type PackageNode,
-  planSummary,
-  planText,
-  updateNodes,
-} from './model';
-import { AhubService, type ChangeKind, UserError } from './service';
 import { ahubLanguage, setTranslator, t } from './l10n';
-
-const TOOLS: Array<{ id: Tool; label: string }> = [
-  { id: 'claude', label: 'Claude Code' },
-  { id: 'codex', label: 'Codex' },
-  { id: 'copilot', label: 'GitHub Copilot' },
-  { id: 'cursor', label: 'Cursor' },
-];
-
-class PackageTree implements vscode.TreeDataProvider<PackageNode> {
-  private readonly changed = new vscode.EventEmitter<void>();
-  readonly onDidChangeTreeData = this.changed.event;
-  private nodes: PackageNode[] = [];
-
-  constructor(private readonly load: () => Promise<PackageNode[]>) {}
-
-  refresh(): void {
-    this.changed.fire();
-  }
-
-  getTreeItem(node: PackageNode): vscode.TreeItem {
-    const item = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.None);
-    item.description = node.description;
-    item.tooltip = node.tooltip;
-    item.contextValue = `agenteca.${node.kind}`;
-    item.iconPath = new vscode.ThemeIcon(node.kind === 'update' ? 'arrow-circle-up' : 'package');
-    item.command = { command: 'agenteca.showPackage', title: t('Show content'), arguments: [node] };
-    return item;
-  }
-
-  async getChildren(node?: PackageNode): Promise<PackageNode[]> {
-    if (node) return [];
-    try {
-      this.nodes = await this.load();
-    } catch (e) {
-      // An empty view with its welcome message is better than an error on every refresh.
-      this.nodes = [];
-      if (e instanceof UserError && e.code !== 'NOT_FOUND' && e.code !== 'NO_WORKSPACE')
-        void vscode.window.showWarningMessage(`Agenteca: ${e.message}`);
-    }
-    return this.nodes;
-  }
-}
-
-/** Documents virtuels en lecture seule : plan avant application, fiche d'un paquet. */
-class VirtualDocs implements vscode.TextDocumentContentProvider {
-  static readonly scheme = 'agenteca';
-  private readonly contents = new Map<string, string>();
-  private readonly changed = new vscode.EventEmitter<vscode.Uri>();
-  readonly onDidChange = this.changed.event;
-
-  set(name: string, content: string): vscode.Uri {
-    const uri = vscode.Uri.from({ scheme: VirtualDocs.scheme, path: `/${name}` });
-    this.contents.set(uri.toString(), content);
-    this.changed.fire(uri);
-    return uri;
-  }
-
-  provideTextDocumentContent(uri: vscode.Uri): string {
-    return this.contents.get(uri.toString()) ?? '';
-  }
-}
+import { PanelManager } from './panel';
+import { AhubService } from './service';
+import { SidebarProvider } from './sidebar';
 
 export interface ExtensionApi {
   /** For the integration tests. */
   service: AhubService;
+  panels: PanelManager;
 }
+
+/** A command receives either a reference or an item with one. */
+type Target = string | { ref: string; label?: string; name?: string } | undefined;
+const refOf = (target: Target): string | undefined => (typeof target === 'string' ? target : target?.ref);
+const nameOf = (target: Target): string =>
+  typeof target === 'string' ? target : (target?.name ?? target?.label ?? target?.ref ?? '');
 
 export function activate(context: vscode.ExtensionContext): ExtensionApi {
   setTranslator((message, args) => vscode.l10n.t(message, ...args));
@@ -92,15 +29,12 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       env: { ...process.env, AHUB_LANG: ahubLanguage(vscode.env.language) },
     };
   });
-  const docs = new VirtualDocs();
-  const installed = new PackageTree(async () => installedNodes(await service.installed()));
-  const updates = new PackageTree(async () => updateNodes(await service.outdated()));
-  const catalog = new PackageTree(async () => catalogNodes((await service.search('')).results));
-  const refresh = (): void => {
-    installed.refresh();
-    updates.refresh();
-    catalog.refresh();
-  };
+  // The panels tell the sidebar to read the state again after a change; the sidebar opens panels.
+  const views: { sidebar?: SidebarProvider } = {};
+  const panels = new PanelManager(context.extensionUri, service, () => void views.sidebar?.refresh());
+  const sidebar = new SidebarProvider(context.extensionUri, service, panels);
+  views.sidebar = sidebar;
+  const refresh = () => void sidebar.refresh();
 
   const guard = async (action: () => Promise<void>): Promise<void> => {
     try {
@@ -109,164 +43,63 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       void vscode.window.showErrorMessage(`Agenteca: ${e instanceof Error ? e.message : String(e)}`);
     }
   };
-
-  /** Plan → read by the user → agreement → application of the exact plan. */
-  const change = async (kind: ChangeKind, packages: string[], title: string): Promise<void> => {
-    let tools: Tool[] | undefined;
-    let overwrite: string[] = [];
-    const compute = () =>
-      vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: t('Agenteca: {0} — computing the plan…', [title]),
-        },
-        () => service.plan(kind, packages, tools, overwrite),
-      );
-
-    let plan;
-    try {
-      plan = await compute();
-    } catch (e) {
-      if (!(e instanceof UserError) || e.code !== 'NO_TARGET') throw e;
-      const picked = await vscode.window.showQuickPick(
-        TOOLS.map((t) => ({ label: t.label, id: t.id })),
-        {
-          canPickMany: true,
-          title: t('Install for which tools?'),
-          placeHolder: t('No tool detected in this project'),
-        },
-      );
-      if (!picked || picked.length === 0) return;
-      tools = picked.map((p) => p.id);
-      plan = await compute();
-    }
-
-    if (!hasChanges(plan)) {
-      void vscode.window.showInformationMessage(t('Agenteca: everything is up to date, nothing to do.'));
-      return;
-    }
-    const uri = docs.set('Agenteca plan.txt', planText(plan));
-    await vscode.window.showTextDocument(uri, { preview: true, preserveFocus: true });
-
-    if (plan.scan.blocked) {
-      void vscode.window.showErrorMessage(
-        t(
-          'Agenteca: the security scan found {0} critical problem(s). Installation is refused. The details are in the plan shown.',
-          [plan.scan.summary.critical],
-        ),
-        { modal: true },
-      );
-      return;
-    }
-    const conflicts = fileConflicts(plan);
-    if (conflicts.length > 0) {
-      const answer = await vscode.window.showWarningMessage(
-        t('{0} file(s) edited by hand would be overwritten or deleted.', [conflicts.length]),
-        { modal: true, detail: conflicts.join('\n') },
-        t('Overwrite these files'),
-      );
-      if (answer !== t('Overwrite these files')) return;
-      overwrite = conflicts;
-      // The plan changes with this agreement: it is computed again, and that new plan is the one applied.
-      plan = await compute();
-      docs.set('Agenteca plan.txt', planText(plan));
-    }
-    const ok = await vscode.window.showWarningMessage(
-      t('{0}?', [title]),
-      { modal: true, detail: t('{0}\n\nThe full plan is open in the editor.', [planSummary(plan)]) },
-      t('Apply'),
-    );
-    if (ok !== t('Apply')) return;
-
-    const done = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: `Agenteca: ${title}…` },
-      () => service.apply(kind, packages, plan.planHash, tools, overwrite),
-    );
-    refresh();
-    void vscode.window.showInformationMessage(
-      t('Agenteca: {0} file(s) written, {1} removed.', [
-        done.result?.written.length ?? 0,
-        done.result?.removed.length ?? 0,
-      ]),
-    );
-  };
-
-  const showPackage = async (ref: string): Promise<void> => {
-    const info = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Window, title: t('Agenteca: reading the package…') },
-      () => service.info(ref),
-    );
-    // Shown as Markdown text, not as a rendered preview: the content of a package is not trusted.
-    const uri = docs.set(`${info.name}.md`, packageMarkdown(info));
-    await vscode.window.showTextDocument(uri, { preview: true });
-  };
+  const askRef = () =>
+    vscode.window.showInputBox({
+      title: t('Install a package'),
+      prompt: t('owner/repo, owner/repo@tag, git URL, local path, or name@registry'),
+      placeHolder: 'acme/code-review@v1.2.0',
+      ignoreFocusOut: true,
+    });
 
   context.subscriptions.push(
-    vscode.workspace.registerTextDocumentContentProvider(VirtualDocs.scheme, docs),
-    vscode.window.registerTreeDataProvider('agenteca.installed', installed),
-    vscode.window.registerTreeDataProvider('agenteca.updates', updates),
-    vscode.window.registerTreeDataProvider('agenteca.catalog', catalog),
+    vscode.window.registerWebviewViewProvider(SidebarProvider.viewId, sidebar, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
     vscode.commands.registerCommand('agenteca.refresh', refresh),
-    vscode.commands.registerCommand('agenteca.showPackage', (node?: PackageNode) =>
-      guard(async () => node && showPackage(node.ref)),
-    ),
-    vscode.commands.registerCommand('agenteca.install', (node?: PackageNode) =>
-      guard(async () => {
-        const ref =
-          node?.ref ??
-          (await vscode.window.showInputBox({
-            title: t('Install a package'),
-            prompt: t('owner/repo, owner/repo@tag, git URL, local path, or name@registry'),
-            placeHolder: 'acme/code-review@v1.2.0',
-            ignoreFocusOut: true,
-          }));
-        if (ref?.trim()) await change('add', [ref.trim()], `Installer ${ref.trim()}`);
-      }),
-    ),
     vscode.commands.registerCommand('agenteca.search', () =>
       guard(async () => {
         const query = await vscode.window.showInputBox({
           title: t('Search the catalog'),
           prompt: t('Words to search for (empty: the whole catalog)'),
         });
-        if (query === undefined) return;
-        const found = await service.search(query);
-        if (found.results.length === 0) {
-          void vscode.window.showInformationMessage(
-            found.failures.length > 0
-              ? `Agenteca: ${found.failures.map((f) => f.message).join('; ')}`
-              : t('Agenteca: no package found.'),
-          );
-          return;
-        }
-        const nodes = catalogNodes(found.results);
-        const picked = await vscode.window.showQuickPick(
-          nodes.map((n) => ({
-            label: n.label,
-            description: n.description,
-            detail: n.tooltip.split('\n')[0] ?? '',
-            node: n,
-          })),
-          { title: t('Results'), matchOnDescription: true, matchOnDetail: true },
-        );
-        if (!picked) return;
-        const action = await vscode.window.showQuickPick([t('Show content'), t('Install')], {
-          title: picked.label,
-        });
-        if (action === t('Show content')) await showPackage(picked.node.ref);
-        else if (action === t('Install'))
-          await change('add', [picked.node.ref], t('Install {0}', [picked.label]));
+        if (query !== undefined) await sidebar.search(query);
       }),
     ),
-    vscode.commands.registerCommand('agenteca.update', (node?: PackageNode) =>
-      guard(async () => node && change('update', [node.ref], t('Update {0}', [node.label]))),
+    vscode.commands.registerCommand('agenteca.showPackage', (target?: Target) =>
+      guard(async () => {
+        const ref = refOf(target);
+        if (ref) await panels.open(ref, nameOf(target));
+      }),
     ),
-    vscode.commands.registerCommand('agenteca.updateAll', () =>
-      guard(() => change('update', [], t('Update all packages'))),
+    vscode.commands.registerCommand('agenteca.install', (target?: Target) =>
+      guard(async () => {
+        const ref = refOf(target) ?? (await askRef())?.trim();
+        if (ref) await panels.open(ref, nameOf(target) || ref, undefined, 'install');
+      }),
     ),
-    vscode.commands.registerCommand('agenteca.remove', (node?: PackageNode) =>
-      guard(async () => node && change('remove', [node.ref], `Retirer ${node.label}`)),
+    vscode.commands.registerCommand('agenteca.update', (target?: Target) =>
+      guard(async () => {
+        const ref = refOf(target);
+        if (ref) await panels.open(ref, nameOf(target), undefined, 'update');
+      }),
     ),
+    vscode.commands.registerCommand('agenteca.updateAll', () => guard(() => panels.openUpdateAll())),
+    vscode.commands.registerCommand('agenteca.remove', (target?: Target) =>
+      guard(async () => {
+        const ref = refOf(target);
+        if (ref) await panels.open(ref, nameOf(target), undefined, 'remove');
+      }),
+    ),
+    // Links of the catalog site: vscode://agenteca.agenteca/open?package=<name>. The package is only
+    // shown; installing it still goes through its plan and the user's agreement.
+    vscode.window.registerUriHandler({
+      handleUri: (uri) =>
+        guard(async () => {
+          const name = new URLSearchParams(uri.query).get('package');
+          if (uri.path === '/open' && name && /^[A-Za-z0-9@/._-]{1,200}$/.test(name))
+            await panels.open(name, name);
+        }),
+    }),
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('agenteca') && refresh()),
   );
 
@@ -277,7 +110,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     watcher.onDidCreate(refresh),
     watcher.onDidDelete(refresh),
   );
-  return { service };
+  return { service, panels };
 }
 
 export function deactivate(): void {

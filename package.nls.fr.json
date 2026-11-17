@@ -1,11 +1,6 @@
 {
   "description": "Parcourir, installer et mettre à jour des paquets d'agents IA pour Claude Code, Codex, GitHub Copilot et Cursor.",
-  "view.installed": "Installés",
-  "view.updates": "Mises à jour",
   "view.catalog": "Catalogue",
-  "welcome.installed": "Aucun paquet installé dans ce projet.\n[Installer un paquet](command:agenteca.install)\n[Chercher dans le catalogue](command:agenteca.search)",
-  "welcome.updates": "Tous les paquets sont à jour.",
-  "welcome.catalog": "Le catalogue est vide ou aucun registre n'est configuré.\nAjoutez un registre dans un terminal : `ahub registry add <url>`\n[Actualiser](command:agenteca.refresh)",
   "command.refresh": "Actualiser",
   "command.search": "Chercher dans le catalogue…",
   "command.install": "Installer un paquet…",

@@ -100,7 +100,7 @@ function actionButton(card: Card): HTMLElement {
 const format = (message: string, ...args: string[]): string =>
   message.replace(/\{(\d+)\}/g, (_, i: string) => args[Number(i)] ?? '');
 
-/** Rating and GitHub stars of a catalog card, in the language of the editor. */
+/** Rating, GitHub stars and installs of a catalog card, in the language of the editor. */
 function popularity(card: Card): HTMLElement[] {
   const lang = document.documentElement.lang || 'en';
   const compact = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
@@ -116,6 +116,12 @@ function popularity(card: Card): HTMLElement[] {
     const label = format(s.ghStars, new Intl.NumberFormat(lang).format(card.stars));
     out.push(
       h('span', { class: 'pop', title: label, 'aria-label': label }, `☆ ${compact.format(card.stars)}`),
+    );
+  }
+  if (card.installs) {
+    const label = format(s.installCount, new Intl.NumberFormat(lang).format(card.installs));
+    out.push(
+      h('span', { class: 'pop', title: label, 'aria-label': label }, `↓ ${compact.format(card.installs)}`),
     );
   }
   return out;

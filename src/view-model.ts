@@ -56,6 +56,7 @@ export function catalogCards(results: SearchResultData[], installed: InstalledPa
     ...(r.webUrl ? { webUrl: r.webUrl } : {}),
     ...(r.stars ? { stars: r.stars } : {}),
     ...(r.rating ? { rating: r.rating } : {}),
+    ...(r.installs ? { installs: r.installs } : {}),
     action: names.has(r.name) ? ('installed' as const) : ('install' as const),
   }));
 }
@@ -158,6 +159,7 @@ export function webviewStrings() {
     seeOnAgenteca: t('See on Agenteca'),
     rated: t('Rated {0} out of 5 ({1})'),
     ghStars: t('{0} stars on GitHub'),
+    installCount: t('{0} installs'),
     overview: t('Overview'),
     contents: t('Contents'),
     security: t('Security check'),

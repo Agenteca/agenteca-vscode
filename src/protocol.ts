@@ -19,6 +19,8 @@ export interface Card {
   stars?: number;
   /** Ratings left on an Agenteca catalog (only when there are some). */
   rating?: { average: number; count: number };
+  /** Installs reported to an Agenteca catalog (only when there are some). */
+  installs?: number;
   action: 'install' | 'installed' | 'update' | 'remove';
 }
 

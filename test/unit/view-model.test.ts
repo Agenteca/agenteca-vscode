@@ -74,6 +74,7 @@ describe('cards of the sidebar', () => {
         webUrl: 'https://agenteca.example/packages/1',
         stars: 42,
         rating: { average: 4.5, count: 12 },
+        installs: 99,
       },
       { name: 'new', registry: 'team', source: 'acme/new', description: 'New one', stars: 0 },
     ] as SearchResultData[];
@@ -87,6 +88,7 @@ describe('cards of the sidebar', () => {
         webUrl: 'https://agenteca.example/packages/1',
         stars: 42,
         rating: { average: 4.5, count: 12 },
+        installs: 99,
         action: 'installed',
       },
       { ref: 'new@team', name: 'new', description: 'New one', meta: '', tools: [], action: 'install' },

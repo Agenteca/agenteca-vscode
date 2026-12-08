@@ -51,6 +51,8 @@ describe('service (vraie CLI ahub)', () => {
     });
     const done = await service.apply('add', ['./local-pkg'], plan.planHash, ['claude']);
     expect(done.applied).toBe(true);
+    // No Agenteca catalog in this project: no notice about install counts.
+    expect(done.notices).toEqual([]);
     expect(existsSync(path.join(cwd, '.claude/skills/hello/SKILL.md'))).toBe(true);
     expect((await service.installed()).map((p) => p.name)).toEqual(['local-pkg']);
     expect(

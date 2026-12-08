@@ -89,14 +89,17 @@ export class AhubService {
     return this.data(env);
   }
 
-  /** Applies the exact plan that the user has just approved. */
+  /**
+   * Applies the exact plan that the user has just approved. `notices` are the messages of ahub
+   * meant for the user (the one about install counts).
+   */
   async apply(
     kind: ChangeKind,
     packages: string[],
     planHash: string,
     tools?: Tool[],
     overwrite: string[] = [],
-  ): Promise<ChangeData> {
+  ): Promise<ChangeData & { notices: string[] }> {
     const env = await this.unwrap((c) => c.apply(kind, packages, planHash, this.options(tools, overwrite)));
     if (!env.ok)
       throw new UserError(
@@ -104,6 +107,12 @@ export class AhubService {
         env.error?.code ?? 'INTERNAL',
         env.data ?? undefined,
       );
-    return env.data!;
+    const notices = env.warnings.filter((w) => w.code.endsWith('_NOTICE')).map((w) => w.message);
+    return { ...env.data!, notices };
+  }
+
+  /** Turns the anonymous install counts of ahub on or off. */
+  async setInstallCount(on: boolean): Promise<void> {
+    this.data(await this.unwrap((c) => c.setConfig('install-count', on ? 'on' : 'off')));
   }
 }

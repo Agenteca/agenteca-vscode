@@ -99,6 +99,12 @@ class PackagePanel {
         ...(this.state.pkg ? { pkg: { ...this.state.pkg, installed: this.kind !== 'remove' } } : {}),
       });
       void vscode.window.showInformationMessage(message);
+      // Shown once by ahub: what install counts send, with a way to turn them off at once.
+      for (const notice of done.notices) {
+        void vscode.window.showInformationMessage(notice, t('Turn off')).then(async (choice) => {
+          if (choice) await this.service.setInstallCount(false).catch(() => undefined);
+        });
+      }
       this.onChanged();
     } catch (e) {
       this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });

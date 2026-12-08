@@ -55,6 +55,7 @@
   "Overview": "Présentation",
   "Overwrite these files": "Écraser ces fichiers",
   "Plan": "Plan",
+  "Rated {0} out of 5 ({1})": "Noté {0} sur 5 ({1})",
   "Refresh": "Actualiser",
   "Registry: {0}": "Registre : {0}",
   "Remove": "Retirer",
@@ -97,6 +98,7 @@
   "{0} managed file(s)": "{0} fichier(s) géré(s)",
   "{0} point(s) to check.": "{0} point(s) à vérifier.",
   "{0} removed": "{0} retiré(s)",
+  "{0} stars on GitHub": "{0} étoiles sur GitHub",
   "{0}. Setting: \"agenteca.ahubPath\".": "{0}. Réglage : « agenteca.ahubPath ».",
   "← edited by hand": "← modifié à la main",
   "← edited by hand or unmanaged": "← modifié à la main ou non géré"

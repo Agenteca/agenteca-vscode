@@ -72,8 +72,10 @@ describe('cards of the sidebar', () => {
         version: '1.1.0',
         tools: ['claude'],
         webUrl: 'https://agenteca.example/packages/1',
+        stars: 42,
+        rating: { average: 4.5, count: 12 },
       },
-      { name: 'new', registry: 'team', source: 'acme/new', description: 'New one' },
+      { name: 'new', registry: 'team', source: 'acme/new', description: 'New one', stars: 0 },
     ] as SearchResultData[];
     expect(catalogCards(results, installed)).toEqual([
       {
@@ -83,6 +85,8 @@ describe('cards of the sidebar', () => {
         meta: '1.1.0',
         tools: ['claude'],
         webUrl: 'https://agenteca.example/packages/1',
+        stars: 42,
+        rating: { average: 4.5, count: 12 },
         action: 'installed',
       },
       { ref: 'new@team', name: 'new', description: 'New one', meta: '', tools: [], action: 'install' },

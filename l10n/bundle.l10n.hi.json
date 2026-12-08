@@ -55,6 +55,7 @@
   "Overview": "परिचय",
   "Overwrite these files": "इन फ़ाइलों को अधिलेखित करें",
   "Plan": "योजना",
+  "Rated {0} out of 5 ({1})": "5 में से {0} रेटिंग ({1})",
   "Refresh": "रीफ़्रेश करें",
   "Registry: {0}": "रजिस्ट्री: {0}",
   "Remove": "हटाएँ",
@@ -97,6 +98,7 @@
   "{0} managed file(s)": "{0} प्रबंधित फ़ाइल(ें)",
   "{0} point(s) to check.": "जाँचने योग्य {0} बिंदु।",
   "{0} removed": "{0} हटाई गईं",
+  "{0} stars on GitHub": "GitHub पर {0} स्टार",
   "{0}. Setting: \"agenteca.ahubPath\".": "{0}। सेटिंग: \"agenteca.ahubPath\"।",
   "← edited by hand": "← हाथ से बदली गई",
   "← edited by hand or unmanaged": "← हाथ से बदली गई या अप्रबंधित"

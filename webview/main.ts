@@ -97,6 +97,30 @@ function actionButton(card: Card): HTMLElement {
   return h('span', { class: 'mini ok' }, `✓ ${s.installed}`);
 }
 
+const format = (message: string, ...args: string[]): string =>
+  message.replace(/\{(\d+)\}/g, (_, i: string) => args[Number(i)] ?? '');
+
+/** Rating and GitHub stars of a catalog card, in the language of the editor. */
+function popularity(card: Card): HTMLElement[] {
+  const lang = document.documentElement.lang || 'en';
+  const compact = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
+  const out: HTMLElement[] = [];
+  if (card.rating) {
+    const avg = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+      card.rating.average,
+    );
+    const label = format(s.rated, avg, compact.format(card.rating.count));
+    out.push(h('span', { class: 'pop', title: label, 'aria-label': label }, `★ ${avg}`));
+  }
+  if (card.stars) {
+    const label = format(s.ghStars, new Intl.NumberFormat(lang).format(card.stars));
+    out.push(
+      h('span', { class: 'pop', title: label, 'aria-label': label }, `☆ ${compact.format(card.stars)}`),
+    );
+  }
+  return out;
+}
+
 function cardItem(card: Card): HTMLElement {
   const open = () => vscode.postMessage({ type: 'open', ref: card.ref });
   return h(
@@ -123,7 +147,13 @@ function cardItem(card: Card): HTMLElement {
         { class: 'body' },
         h('b', {}, card.name),
         h('span', { class: 'desc' }, card.description),
-        h('span', { class: 'meta' }, card.tools.length > 0 && dots(card.tools), card.meta),
+        h(
+          'span',
+          { class: 'meta' },
+          card.tools.length > 0 && dots(card.tools),
+          card.meta,
+          ...popularity(card),
+        ),
       ),
       h('span', { class: 'act' }, actionButton(card)),
     ),

@@ -15,6 +15,10 @@ export interface Card {
   tools: ToolId[];
   /** Page of the package on the catalog site, when known. */
   webUrl?: string;
+  /** Stars of its GitHub repository, given by an Agenteca catalog (only when there are some). */
+  stars?: number;
+  /** Ratings left on an Agenteca catalog (only when there are some). */
+  rating?: { average: number; count: number };
   action: 'install' | 'installed' | 'update' | 'remove';
 }
 

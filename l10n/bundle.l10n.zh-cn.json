@@ -55,6 +55,7 @@
   "Overview": "介绍",
   "Overwrite these files": "覆盖这些文件",
   "Plan": "计划",
+  "Rated {0} out of 5 ({1})": "评分 {0}/5（{1}）",
   "Refresh": "刷新",
   "Registry: {0}": "注册表：{0}",
   "Remove": "移除",
@@ -97,6 +98,7 @@
   "{0} managed file(s)": "{0} 个受管理的文件",
   "{0} point(s) to check.": "{0} 处需要核实。",
   "{0} removed": "移除 {0} 个",
+  "{0} stars on GitHub": "GitHub 上 {0} 颗星",
   "{0}. Setting: \"agenteca.ahubPath\".": "{0}。设置项：“agenteca.ahubPath”。",
   "← edited by hand": "← 被手动修改过",
   "← edited by hand or unmanaged": "← 被手动修改过或未受管理"

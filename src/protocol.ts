@@ -3,7 +3,7 @@
  * panel). Only plain data crosses: the webviews never run ahub and never receive a function.
  */
 
-export type ToolId = 'claude' | 'codex' | 'copilot' | 'cursor';
+export type ToolId = 'claude' | 'codex' | 'copilot' | 'cursor' | 'opencode';
 
 export interface Card {
   /** Reference passed to ahub (identity, name@registry…). */

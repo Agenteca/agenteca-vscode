@@ -1,5 +1,5 @@
 {
-  "description": "浏览、安装和更新适用于 Claude Code、Codex、GitHub Copilot 和 Cursor 的 AI 代理包。",
+  "description": "浏览、安装和更新适用于 Claude Code、Codex、GitHub Copilot、Cursor 和 OpenCode 的 AI 代理包。",
   "view.catalog": "目录",
   "command.refresh": "刷新",
   "command.search": "在目录中搜索…",

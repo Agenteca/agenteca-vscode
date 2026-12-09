@@ -26,6 +26,7 @@ const TOOLS: Array<{ id: ToolId; label: string }> = [
   { id: 'codex', label: 'Codex' },
   { id: 'copilot', label: 'Copilot' },
   { id: 'cursor', label: 'Cursor' },
+  { id: 'opencode', label: 'OpenCode' },
 ];
 const toolLabel = (id: ToolId) => TOOLS.find((x) => x.id === id)?.label ?? id;
 

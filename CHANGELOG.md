@@ -13,6 +13,7 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ### Added
 
+- OpenCode among the target tools (setting `agenteca.tools`, tool filters and pills).
 - `vscode://agenteca.agenteca/open?package=<name>` opens the panel of a package, for the "Open in VS Code" links of the catalog site.
 
 ## [0.1.0] - 2026-11-14

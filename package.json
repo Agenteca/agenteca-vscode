@@ -30,7 +30,8 @@
     "claude",
     "copilot",
     "cursor",
-    "codex"
+    "codex",
+    "opencode"
   ],
   "icon": "media/icon.png",
   "main": "./dist/extension.js",
@@ -155,7 +156,8 @@
               "claude",
               "codex",
               "copilot",
-              "cursor"
+              "cursor",
+              "opencode"
             ]
           },
           "default": [],

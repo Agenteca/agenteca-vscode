@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Changed
 
 - New interface in the "Vitrine" style of the catalog site: one sidebar view with Explore, Installed and Updates tabs, cards and tool filters; one panel per package with its content, what it runs, its files and its security check; the plan is shown and applied in that panel.

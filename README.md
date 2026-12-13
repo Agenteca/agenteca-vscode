@@ -1,10 +1,10 @@
 # Agenteca for VS Code
 
-Browse a catalog of AI agents, read what a package contains, install it and keep it up to date — for Claude Code, Codex, GitHub Copilot and Cursor — without leaving the editor.
+Browse a catalog of AI agents, read what a package contains, install it and keep it up to date — for Claude Code, Codex, GitHub Copilot, Cursor and OpenCode — without leaving the editor.
 
 The extension also works in Cursor, VSCodium and other VS Code derivatives, through Open VSX.
 
-> Version 0.1.0. Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca) (`agenteca.agenteca`). For Cursor, VSCodium and other VS Code derivatives, install it from [Open VSX](https://open-vsx.org/extension/agenteca/agenteca). The `.vsix` file is also attached to each [GitHub release](https://github.com/agenteca/agenteca-vscode/releases).
+> Version 0.2.0. Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca) (`agenteca.agenteca`). For Cursor, VSCodium and other VS Code derivatives, install it from [Open VSX](https://open-vsx.org/extension/agenteca/agenteca). The `.vsix` file is also attached to each [GitHub release](https://github.com/agenteca/agenteca-vscode/releases).
 
 ## Requirements
 

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { AHUB_VERSION } from '@agenteca/core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { AhubService, UserError } from '../../src/service';
 
@@ -39,7 +40,7 @@ async function project(): Promise<{ cwd: string; service: AhubService }> {
 describe('service (vraie CLI ahub)', () => {
   it('plans then applies, and reads the state again', async () => {
     const { cwd, service } = await project();
-    expect(await service.version()).toBe('0.1.0');
+    expect(await service.version()).toBe(AHUB_VERSION);
     expect(await service.installed()).toEqual([]);
 
     const plan = await service.plan('add', ['./local-pkg'], ['claude']);

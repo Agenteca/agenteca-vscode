@@ -2,7 +2,7 @@
   "name": "agenteca",
   "displayName": "Agenteca",
   "description": "%description%",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "publisher": "agenteca",
   "license": "Apache-2.0",
   "homepage": "https://github.com/agenteca/agenteca-vscode#readme",

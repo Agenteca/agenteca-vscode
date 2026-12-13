@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-13
+
+### Changed
+
+- The included `ahub` becomes 0.2.4: the panel of an agent taken from a folder of a larger repository shows its description.
+
 ## [0.2.2] - 2026-12-13
 
 ### Added

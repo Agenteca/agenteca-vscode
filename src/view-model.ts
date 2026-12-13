@@ -6,7 +6,7 @@ import type {
   SearchResultData,
 } from '@agenteca/cli/client';
 import { hasChanges } from './model';
-import type { Card, PackageView, PlanView, ToolId } from './protocol';
+import type { Card, PackageView, PlanView, ToolId, Usage } from './protocol';
 import { t } from './l10n';
 
 /** Pure logic of the webviews, with no dependency on the VS Code API: testable as is. */
@@ -140,9 +140,48 @@ export function planView(kind: PlanView['kind'], plan: ChangeData): PlanView {
 }
 
 /** Texts of the webviews, in the language of the editor. */
+/** Names of the uses of the official catalog; any other tag is shown as written. */
+const USAGE_LABELS: Record<string, () => string> = {
+  'agent-building': () => t('Agent building'),
+  audio: () => t('Audio'),
+  ci: () => t('Continuous integration'),
+  'code-review': () => t('Code review'),
+  data: () => t('Data'),
+  deploy: () => t('Deployment'),
+  design: () => t('Design'),
+  development: () => t('Development'),
+  documents: () => t('Documents'),
+  git: () => t('Git'),
+  mcp: () => t('MCP servers'),
+  'open-source': () => t('Open source'),
+  productivity: () => t('Productivity'),
+  refactoring: () => t('Refactoring'),
+  security: () => t('Security'),
+  testing: () => t('Testing'),
+};
+
+export function usageLabel(tag: string): string {
+  const known = USAGE_LABELS[tag];
+  if (known) return known();
+  const words = tag.replace(/[-_]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The uses of the results, most frequent first (then by name), at most `limit`. */
+export function usages(results: Array<{ tags?: string[] }>, limit = 8): Usage[] {
+  const counts = new Map<string, number>();
+  for (const r of results)
+    for (const tag of new Set(r.tags ?? [])) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts]
+    .map(([tag, count]) => ({ tag, label: usageLabel(tag), count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+    .slice(0, limit);
+}
+
 export function webviewStrings() {
   return {
     search: t('Search the catalog'),
+    usagesTitle: t('Explore by use'),
     explore: t('Explore'),
     installedTab: t('Installed'),
     updatesTab: t('Updates'),

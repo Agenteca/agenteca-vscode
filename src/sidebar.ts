@@ -4,7 +4,7 @@ import type { PanelManager } from './panel';
 import type { FromWebview, SidebarState } from './protocol';
 import type { AhubService } from './service';
 import { UserError } from './service';
-import { catalogCards, installedCards, updateCards } from './view-model';
+import { catalogCards, installedCards, updateCards, usages } from './view-model';
 import { webviewHtml, webviewOptions } from './webview-host';
 
 /** Catalog, installed packages and updates, in one webview of the sidebar. */
@@ -15,6 +15,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     tab: 'catalog',
     query: '',
     tools: [],
+    usages: [],
     loading: true,
     catalog: [],
     installed: [],
@@ -55,11 +56,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   }
 
   private filtered() {
-    const tools = this.state.tools;
-    const visible =
-      tools.length === 0
-        ? this.results
-        : this.results.filter((r) => r.tools?.some((x) => (tools as string[]).includes(x)));
+    const { tools, usage } = this.state;
+    const visible = this.results.filter(
+      (r) =>
+        (tools.length === 0 || r.tools?.some((x) => (tools as string[]).includes(x))) &&
+        (!usage || r.tags?.includes(usage)),
+    );
     return catalogCards(visible, this.installedData);
   }
 
@@ -80,8 +82,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     if (id !== this.loadId) return;
     this.installedData = installed;
     this.results = found?.results ?? [];
+    const foundUsages = usages(this.results);
+    const usage = foundUsages.some((u) => u.tag === this.state.usage) ? this.state.usage : undefined;
     this.state = {
       ...this.state,
+      usages: foundUsages,
+      usage,
       loading: false,
       ...(error ? { error } : { error: undefined }),
       installed: installedCards(installed),
@@ -108,6 +114,11 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         return;
       case 'refresh':
         await this.load();
+        return;
+      case 'usage':
+        this.state = { ...this.state, usage: m.tag };
+        this.state = { ...this.state, catalog: this.filtered() };
+        this.post();
         return;
       case 'open': {
         const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(

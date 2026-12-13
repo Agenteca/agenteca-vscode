@@ -24,10 +24,21 @@ export interface Card {
   action: 'install' | 'installed' | 'update' | 'remove';
 }
 
+/** A use (tag of the catalog) and how many of the results have it. */
+export interface Usage {
+  tag: string;
+  label: string;
+  count: number;
+}
+
 export interface SidebarState {
   tab: 'catalog' | 'installed' | 'updates';
   query: string;
   tools: ToolId[];
+  /** Uses found in the results, most frequent first, to explore the catalog. */
+  usages: Usage[];
+  /** Use that filters the results, if one is chosen. */
+  usage?: string;
   loading: boolean;
   error?: string;
   catalog: Card[];
@@ -88,6 +99,7 @@ export interface PanelState {
 }
 
 export type FromWebview =
+  | { type: 'usage'; tag?: string }
   | { type: 'ready' }
   | { type: 'search'; query: string; tools: ToolId[] }
   | { type: 'tab'; tab: SidebarState['tab'] }

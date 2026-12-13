@@ -6,6 +6,8 @@ import {
   packageView,
   planView,
   updateCards,
+  usageLabel,
+  usages,
   webviewStrings,
 } from '../../src/view-model';
 
@@ -217,5 +219,24 @@ describe('package panel', () => {
   it('gives the webview every text it shows', () => {
     const strings = webviewStrings();
     expect(Object.values(strings).every((v) => v.trim().length > 0)).toBe(true);
+  });
+});
+
+describe('uses of the catalog', () => {
+  it('counts the tags of the results, most frequent first, with readable names', () => {
+    const found = usages([
+      { tags: ['documents', 'data'] },
+      { tags: ['documents'] },
+      { tags: ['agent-building', 'documents', 'documents'] },
+      { tags: ['agent-building'] },
+      {},
+    ]);
+    expect(found).toEqual([
+      { tag: 'documents', label: 'Documents', count: 3 },
+      { tag: 'agent-building', label: 'Agent building', count: 2 },
+      { tag: 'data', label: 'Data', count: 1 },
+    ]);
+    expect(usageLabel('machine-learning')).toBe('Machine learning');
+    expect(usages(Array.from({ length: 12 }, (_, i) => ({ tags: [`tag-${i}`] }))).length).toBe(8);
   });
 });

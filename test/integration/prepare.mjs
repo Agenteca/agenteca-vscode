@@ -1,5 +1,7 @@
 // Prepares a throwaway workspace for the tests in a real VS Code:
-// a local package to install, and an `ahub` launcher pointing to the CLI of the npm workspace.
+// a local package to install, an `ahub` launcher pointing to the CLI of the npm workspace, and the
+// version that CLI must report.
+import { AHUB_VERSION } from '@agenteca/core';
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -30,4 +32,5 @@ writeFileSync(
   path.join(ws, '.vscode', 'settings.json'),
   JSON.stringify({ 'agenteca.ahubPath': launcher, 'agenteca.tools': ['claude'] }, null, 2),
 );
+writeFileSync(path.join(ws, '.vscode', 'ahub-version'), AHUB_VERSION);
 console.log(`Test workspace ready: ${ws}`);

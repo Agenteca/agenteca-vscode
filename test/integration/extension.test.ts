@@ -1,5 +1,5 @@
 import * as assert from 'node:assert';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
@@ -27,7 +27,8 @@ suite('extension Agenteca', () => {
   });
 
   test('reads its settings and talks to the ahub CLI', async () => {
-    assert.strictEqual(await api.service.version(), '0.1.0');
+    const expected = readFileSync(path.join(workspace, '.vscode', 'ahub-version'), 'utf8');
+    assert.strictEqual(await api.service.version(), expected);
     assert.deepStrictEqual(await api.service.installed(), []);
   });
 

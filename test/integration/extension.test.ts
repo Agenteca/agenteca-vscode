@@ -32,6 +32,18 @@ suite('extension Agenteca', () => {
     assert.deepStrictEqual(await api.service.installed(), []);
   });
 
+  test('runs the ahub included in the extension when no path is set', async () => {
+    const config = vscode.workspace.getConfiguration('agenteca');
+    const custom = config.get<string>('ahubPath');
+    await config.update('ahubPath', '', vscode.ConfigurationTarget.Workspace);
+    try {
+      const expected = readFileSync(path.join(workspace, '.vscode', 'ahub-version'), 'utf8');
+      assert.strictEqual(await api.service.version(), expected);
+    } finally {
+      await config.update('ahubPath', custom, vscode.ConfigurationTarget.Workspace);
+    }
+  });
+
   test('shows a package in its own panel', async () => {
     await vscode.commands.executeCommand('agenteca.showPackage', './local-pkg');
     const tab = vscode.window.tabGroups.activeTabGroup.activeTab;

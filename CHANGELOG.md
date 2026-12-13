@@ -5,6 +5,14 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
+### Changed
+
+- `ahub` is included in the extension and runs on the Node.js of the editor: nothing else to install. `agenteca.ahubPath` is now empty by default; set it to use another `ahub`.
+- The catalog can be browsed and searched with no folder open; installing a package still asks for one. With no folder, the catalog used to look empty.
+- The included `ahub` (0.2.2) ranks search results by relevance and finds packages by their publisher (`anthropic`, `openai`).
+
 ## [0.2.0] - 2026-12-13
 
 ### Changed

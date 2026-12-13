@@ -2,7 +2,7 @@ import type { Tool } from '@agenteca/cli/client';
 import * as vscode from 'vscode';
 import { ahubLanguage, setTranslator, t } from './l10n';
 import { PanelManager } from './panel';
-import { AhubService } from './service';
+import { AhubService, ahubCommand } from './service';
 import { SidebarProvider } from './sidebar';
 
 export interface ExtensionApi {
@@ -21,12 +21,17 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
   setTranslator((message, args) => vscode.l10n.t(message, ...args));
   const service = new AhubService(() => {
     const config = vscode.workspace.getConfiguration('agenteca');
+    const command = ahubCommand(config.get<string>('ahubPath', ''), {
+      script: vscode.Uri.joinPath(context.extensionUri, 'dist', 'ahub', 'ahub.cjs').fsPath,
+      runtime: process.execPath,
+    });
     return {
-      ahubPath: config.get<string>('ahubPath', 'ahub'),
+      ahubPath: command.ahubPath,
+      ...(command.binArgs ? { binArgs: command.binArgs } : {}),
       tools: config.get<Tool[]>('tools', []),
       cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
       // ahub answers in the language of the editor.
-      env: { ...process.env, AHUB_LANG: ahubLanguage(vscode.env.language) },
+      env: { ...process.env, ...command.env, AHUB_LANG: ahubLanguage(vscode.env.language) },
     };
   });
   // The panels tell the sidebar to read the state again after a change; the sidebar opens panels.

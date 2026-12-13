@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AHUB_VERSION } from '@agenteca/core';
 import { afterAll, describe, expect, it } from 'vitest';
-import { AhubService, UserError } from '../../src/service';
+import { AhubService, ahubCommand, UserError } from '../../src/service';
 
 const require = createRequire(import.meta.url);
 const BIN = path.join(path.dirname(require.resolve('@agenteca/cli')), 'bin.js');
@@ -73,5 +73,44 @@ describe('service (vraie CLI ahub)', () => {
       code: 'AHUB_UNAVAILABLE',
       message: expect.stringContaining('agenteca.ahubPath'),
     });
+  });
+});
+
+describe('ahub included in the extension', () => {
+  const INCLUDED = path.join(path.dirname(require.resolve('@agenteca/cli')), '..', 'bundle', 'ahub.cjs');
+
+  it('runs the included copy with the Node.js of the editor unless a path is set', () => {
+    expect(ahubCommand('', { script: '/ext/dist/ahub/ahub.cjs', runtime: '/code' })).toEqual({
+      ahubPath: '/code',
+      binArgs: ['/ext/dist/ahub/ahub.cjs'],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    });
+    expect(ahubCommand('  /usr/local/bin/ahub ', { script: '/x', runtime: '/code' })).toEqual({
+      ahubPath: '/usr/local/bin/ahub',
+      env: {},
+    });
+  });
+
+  it('answers through the included copy, and browses without a project folder', async () => {
+    expect(existsSync(INCLUDED)).toBe(true);
+    const home = await mkdtemp(path.join(os.tmpdir(), 'agenteca-vscode-home-'));
+    created.push(home);
+    const command = ahubCommand('', { script: INCLUDED, runtime: process.execPath });
+    const service = new AhubService(() => ({
+      ahubPath: command.ahubPath,
+      binArgs: command.binArgs,
+      tools: [],
+      cwd: undefined,
+      env: {
+        PATH: process.env.PATH,
+        AHUB_HOME: path.join(home, '.home'),
+        AHUB_CACHE_DIR: path.join(home, '.cache'),
+        AHUB_DEFAULT_REGISTRY: '',
+        ...command.env,
+      },
+    }));
+    expect(await service.version()).toBe(AHUB_VERSION);
+    expect((await service.search('pdf')).results).toEqual([]);
+    await expect(service.installed()).rejects.toMatchObject({ code: 'NO_WORKSPACE' });
   });
 });

@@ -1,13 +1,28 @@
+import os from 'node:os';
 import { AhubClient, AhubClientError, type ChangeData, type Envelope, type Tool } from '@agenteca/cli/client';
 import { t } from './l10n';
 
 export interface ServiceConfig {
+  /** Program to run: an `ahub` command, or the Node.js runtime of the editor with `binArgs`. */
   ahubPath: string;
   tools: Tool[];
   cwd: string | undefined;
   env?: NodeJS.ProcessEnv;
   /** Prefix arguments (tests: `node` + path of the binary). */
   binArgs?: string[];
+}
+
+/**
+ * How to run ahub. With no `agenteca.ahubPath`, the copy included in the extension runs on the
+ * Node.js of the editor itself (`ELECTRON_RUN_AS_NODE`), so nothing has to be installed.
+ */
+export function ahubCommand(
+  customPath: string,
+  included: { script: string; runtime: string },
+): { ahubPath: string; binArgs?: string[]; env: NodeJS.ProcessEnv } {
+  const custom = customPath.trim();
+  if (custom) return { ahubPath: custom, env: {} };
+  return { ahubPath: included.runtime, binArgs: [included.script], env: { ELECTRON_RUN_AS_NODE: '1' } };
 }
 
 /** Error to show as is to the user. */
@@ -27,20 +42,25 @@ export type ChangeKind = 'add' | 'update' | 'remove';
 export class AhubService {
   constructor(private readonly config: () => ServiceConfig) {}
 
-  private client(): AhubClient {
+  /** Browsing the catalog needs no project folder; installing and listing what is installed do. */
+  private client(needsProject = true): AhubClient {
     const c = this.config();
-    if (!c.cwd) throw new UserError(t('Open a project folder to use Agenteca.'), 'NO_WORKSPACE');
+    if (!c.cwd && needsProject)
+      throw new UserError(t('Open a project folder to use Agenteca.'), 'NO_WORKSPACE');
     return new AhubClient({
       bin: c.ahubPath || 'ahub',
-      cwd: c.cwd,
+      cwd: c.cwd ?? os.homedir(),
       ...(c.env ? { env: c.env } : {}),
       ...(c.binArgs ? { binArgs: c.binArgs } : {}),
     });
   }
 
-  private async unwrap<T>(run: (client: AhubClient) => Promise<Envelope<T>>): Promise<Envelope<T>> {
+  private async unwrap<T>(
+    run: (client: AhubClient) => Promise<Envelope<T>>,
+    needsProject = true,
+  ): Promise<Envelope<T>> {
     try {
-      return await run(this.client());
+      return await run(this.client(needsProject));
     } catch (e) {
       if (e instanceof AhubClientError)
         throw new UserError(t('{0}. Setting: "agenteca.ahubPath".', [e.message]), 'AHUB_UNAVAILABLE');
@@ -55,7 +75,7 @@ export class AhubService {
   }
 
   async version(): Promise<string> {
-    return this.data(await this.unwrap((c) => c.version())).version;
+    return this.data(await this.unwrap((c) => c.version(), false)).version;
   }
   async installed() {
     return this.data(await this.unwrap((c) => c.list())).packages;
@@ -64,10 +84,10 @@ export class AhubService {
     return this.data(await this.unwrap((c) => c.outdated())).packages;
   }
   async search(query: string) {
-    return this.data(await this.unwrap((c) => c.search(query)));
+    return this.data(await this.unwrap((c) => c.search(query), false));
   }
   async info(pkg: string) {
-    return this.data(await this.unwrap((c) => c.info(pkg, { files: true })));
+    return this.data(await this.unwrap((c) => c.info(pkg, { files: true }), false));
   }
 
   private options(tools: Tool[] | undefined, overwrite: string[]) {

@@ -8,6 +8,6 @@
   "command.update": "更新",
   "command.updateAll": "全部更新",
   "command.remove": "移除",
-  "config.ahubPath": "`ahub` 命令的路径。默认在 `PATH` 中查找。安装方式：`npm install -g @agenteca/cli`。",
+  "config.ahubPath": "要使用的 `ahub` 命令路径，用于替代扩展自带的命令（例如通过 `npm install -g @agenteca/cli` 安装的较新版本）。留空则使用自带的命令。",
   "config.tools": "安装时的目标工具。留空：使用 `apm.yml` 中声明的工具，否则使用在项目中检测到的工具。"
 }

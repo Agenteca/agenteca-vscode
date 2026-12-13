@@ -8,6 +8,6 @@
   "command.update": "Actualizar",
   "command.updateAll": "Actualizar todo",
   "command.remove": "Quitar",
-  "config.ahubPath": "Ruta del comando `ahub`. Por defecto se busca en el `PATH`. Instalación: `npm install -g @agenteca/cli`.",
+  "config.ahubPath": "Ruta de un comando `ahub` que se usará en lugar del incluido en la extensión (por ejemplo, una versión más reciente instalada con `npm install -g @agenteca/cli`). Déjelo vacío para usar el incluido.",
   "config.tools": "Herramientas de destino en la instalación. Vacío: las declaradas en `apm.yml`; si no, las detectadas en el proyecto."
 }

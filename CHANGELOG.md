@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Changed
+
+- New Agenteca icon, the "network of agents" (an A made of linked nodes), in the Marketplace and in the activity bar.
+
 ## [0.2.3] - 2026-12-13
 
 ### Changed

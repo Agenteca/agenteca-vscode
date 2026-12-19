@@ -5,9 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-19
+
 ### Changed
 
 - New Agenteca icon, the "network of agents" (an A made of linked nodes), in the Marketplace and in the activity bar.
+- The included `ahub` becomes 0.2.5: the panel of a package of the Agenteca catalog opens in well under a second, read from the files the catalog indexed, with no clone.
+
+### Fixed
+
+- The icons of the package cards have their colours again: the content policy of the webviews refused them.
 
 ## [0.2.3] - 2026-12-13
 

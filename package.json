@@ -2,7 +2,7 @@
   "name": "agenteca",
   "displayName": "Agenteca",
   "description": "%description%",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "publisher": "agenteca",
   "license": "Apache-2.0",
   "homepage": "https://github.com/agenteca/agenteca-vscode#readme",
@@ -184,8 +184,8 @@
     "package": "npm run build && vsce package --no-dependencies"
   },
   "devDependencies": {
-    "@agenteca/cli": "^0.2.0",
-    "@agenteca/core": "^0.2.0",
+    "@agenteca/cli": "^0.2.5",
+    "@agenteca/core": "^0.2.5",
     "@eslint/js": "^9.17.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^22.10.0",

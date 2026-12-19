@@ -37,7 +37,8 @@ function h(tag: string, props: Record<string, unknown> = {}, ...children: Child[
   for (const [k, v] of Object.entries(props)) {
     if (v === undefined || v === false || v === null) continue;
     if (k === 'class') el.className = String(v);
-    else if (k === 'style') el.setAttribute('style', String(v));
+    // Through the CSS object model: a style attribute is refused by the content policy of the webview.
+    else if (k === 'style') el.style.cssText = String(v);
     else if (k.startsWith('on') && typeof v === 'function')
       el.addEventListener(k.slice(2), v as EventListener);
     else if (v === true) el.setAttribute(k, '');

@@ -1,5 +1,5 @@
 {
-  "description": "Explore, instale y actualice paquetes de agentes de IA para Claude Code, Codex, GitHub Copilot, Cursor y OpenCode.",
+  "description": "Explore, instale y actualice paquetes de agentes de IA para Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Mistral Vibe y más.",
   "view.catalog": "Catálogo",
   "command.refresh": "Actualizar",
   "command.search": "Buscar en el catálogo…",

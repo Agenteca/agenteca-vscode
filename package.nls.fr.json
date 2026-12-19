@@ -1,5 +1,5 @@
 {
-  "description": "Parcourir, installer et mettre à jour des paquets d'agents IA pour Claude Code, Codex, GitHub Copilot, Cursor et OpenCode.",
+  "description": "Parcourir, installer et mettre à jour des paquets d'agents IA pour Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Mistral Vibe et d’autres.",
   "view.catalog": "Catalogue",
   "command.refresh": "Actualiser",
   "command.search": "Chercher dans le catalogue…",

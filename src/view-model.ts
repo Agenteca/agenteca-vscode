@@ -11,7 +11,23 @@ import { t } from './l10n';
 
 /** Pure logic of the webviews, with no dependency on the VS Code API: testable as is. */
 
-const TOOL_IDS: ToolId[] = ['claude', 'codex', 'copilot', 'cursor', 'opencode'];
+const TOOL_IDS: ToolId[] = [
+  'claude',
+  'codex',
+  'copilot',
+  'cursor',
+  'opencode',
+  'antigravity',
+  'codebuddy',
+  'deepseek',
+  'gemini',
+  'kimi',
+  'mistral',
+  'qoder',
+  'qwen',
+  'trae',
+  'zcode',
+];
 const asTools = (list: string[] | undefined): ToolId[] =>
   (list ?? []).filter((x): x is ToolId => (TOOL_IDS as string[]).includes(x));
 

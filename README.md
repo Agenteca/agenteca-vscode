@@ -1,6 +1,6 @@
 # Agenteca for VS Code
 
-Browse a catalog of AI agents, read what a package contains, install it and keep it up to date — for Claude Code, Codex, GitHub Copilot, Cursor and OpenCode — without leaving the editor.
+Browse a catalog of AI agents, read what a package contains, install it and keep it up to date — for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Mistral Vibe and more — without leaving the editor.
 
 The extension also works in Cursor, VSCodium and other VS Code derivatives, through Open VSX.
 

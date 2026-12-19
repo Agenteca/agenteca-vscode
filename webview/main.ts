@@ -40,6 +40,48 @@ const TOOLS: Array<{ id: ToolId; label: string }> = [
 ];
 const toolLabel = (id: ToolId) => TOOLS.find((x) => x.id === id)?.label ?? id;
 
+/** Main tools, always shown; the others appear once chosen, or when the whole list is opened. */
+const MAIN_TOOLS: ToolId[] = ['claude', 'codex', 'copilot', 'cursor', 'gemini'];
+let allToolsOpen = false;
+
+/** Pills of the tools, with a last pill that opens or closes the whole list. */
+function toolPills(
+  selected: readonly string[],
+  toggle: (id: ToolId) => void,
+  redraw: () => void,
+): HTMLElement {
+  const shown = allToolsOpen
+    ? TOOLS
+    : TOOLS.filter((tool) => MAIN_TOOLS.includes(tool.id) || selected.includes(tool.id));
+  const hidden = TOOLS.length - shown.length;
+  return h(
+    'div',
+    { class: 'pills', role: 'group', 'aria-label': s.tools },
+    ...shown.map((tool) =>
+      h(
+        'button',
+        { class: 'pill', 'aria-pressed': String(selected.includes(tool.id)), onclick: () => toggle(tool.id) },
+        h('span', { class: `dot ${tool.id}` }),
+        tool.label,
+      ),
+    ),
+    allToolsOpen || hidden > 0
+      ? h(
+          'button',
+          {
+            class: 'pill more',
+            'aria-expanded': String(allToolsOpen),
+            onclick: () => {
+              allToolsOpen = !allToolsOpen;
+              redraw();
+            },
+          },
+          allToolsOpen ? s.fewerTools : `${s.moreTools} (${hidden})`,
+        )
+      : null,
+  );
+}
+
 type Child = Node | string | null | undefined | false;
 /** Builds an element; text children are added as text, never as HTML. */
 function h(tag: string, props: Record<string, unknown> = {}, ...children: Child[]): HTMLElement {
@@ -88,8 +130,20 @@ function icon(name: string, large = false): HTMLElement {
     letters,
   );
 }
+/** The tools of a package as coloured dots; a package that works with every tool says so in words. */
 const dots = (tools: ToolId[]) =>
-  h('span', { class: 'dots' }, ...tools.map((t) => h('span', { class: `dot ${t}`, title: toolLabel(t) })));
+  TOOLS.every((tool) => tools.includes(tool.id))
+    ? h(
+        'span',
+        { class: 'dots all', title: TOOLS.map((tool) => tool.label).join(', ') },
+        h('span', { class: 'dot all' }),
+        format(s.everyTool, String(TOOLS.length)),
+      )
+    : h(
+        'span',
+        { class: 'dots' },
+        ...tools.map((t) => h('span', { class: `dot ${t}`, title: toolLabel(t) })),
+      );
 
 // --- Sidebar -----------------------------------------------------------------
 
@@ -222,26 +276,13 @@ function renderSidebar(state: SidebarState): void {
       );
     },
   }) as HTMLInputElement;
-  const pills = h(
-    'div',
-    { class: 'pills', role: 'group', 'aria-label': s.tools },
-    ...TOOLS.map((tool) =>
-      h(
-        'button',
-        {
-          class: 'pill',
-          'aria-pressed': String(state.tools.includes(tool.id)),
-          onclick: () => {
-            const tools = state.tools.includes(tool.id)
-              ? state.tools.filter((x) => x !== tool.id)
-              : [...state.tools, tool.id];
-            vscode.postMessage({ type: 'search', query: search.value, tools });
-          },
-        },
-        h('span', { class: `dot ${tool.id}` }),
-        tool.label,
-      ),
-    ),
+  const pills = toolPills(
+    state.tools,
+    (id) => {
+      const tools = state.tools.includes(id) ? state.tools.filter((x) => x !== id) : [...state.tools, id];
+      vscode.postMessage({ type: 'search', query: search.value, tools });
+    },
+    () => renderSidebar(state),
   );
   const tab = (id: SidebarState['tab'], label: string, count?: number) =>
     h(

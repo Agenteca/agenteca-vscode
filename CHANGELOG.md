@@ -5,6 +5,14 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-20
+
+### Changed
+
+- The descriptions of the catalog show in the language of the editor when the catalog has translated them (with `@agenteca/cli` 0.4.2).
+- The seven new uses of the catalog are named in every language: business, cloud, finance, legal, marketing, mobile apps, web browsing and search.
+- `curl … | sh` in the documentation of a package is only a warning: official skills that show the installer of their tool can be installed.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

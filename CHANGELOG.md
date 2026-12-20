@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Added
+
+- Junie, the coding agent of JetBrains, among the tools to install into (with `@agenteca/cli` 0.5.0).
+
 ## [0.3.1] - 2026-12-20
 
 ### Changed

@@ -13,6 +13,7 @@ export type ToolId =
   | 'codebuddy'
   | 'deepseek'
   | 'gemini'
+  | 'junie'
   | 'kimi'
   | 'mistral'
   | 'qoder'
@@ -134,4 +135,6 @@ export type ToWebview = { type: 'sidebar'; state: SidebarState } | { type: 'pane
 export interface Boot {
   mode: 'sidebar' | 'panel';
   strings: Record<string, string>;
+  /** Tools ticked in advance when none is detected in the project (Junie in a JetBrains IDE). */
+  suggestedTools?: ToolId[];
 }

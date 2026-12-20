@@ -21,6 +21,7 @@ const TOOL_IDS: ToolId[] = [
   'codebuddy',
   'deepseek',
   'gemini',
+  'junie',
   'kimi',
   'mistral',
   'qoder',

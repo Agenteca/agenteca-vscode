@@ -31,6 +31,7 @@ const TOOLS: Array<{ id: ToolId; label: string }> = [
   { id: 'codebuddy', label: 'CodeBuddy' },
   { id: 'deepseek', label: 'DeepSeek Harness' },
   { id: 'gemini', label: 'Gemini CLI' },
+  { id: 'junie', label: 'Junie (JetBrains)' },
   { id: 'kimi', label: 'Kimi Code' },
   { id: 'mistral', label: 'Mistral Vibe' },
   { id: 'qoder', label: 'Qoder' },
@@ -469,9 +470,11 @@ function planBlock(plan: PlanView): HTMLElement {
 }
 
 function chooseToolsBlock(): HTMLElement {
-  const boxes = TOOLS.map(
-    (tool) => h('input', { type: 'checkbox', value: tool.id, id: `tool-${tool.id}` }) as HTMLInputElement,
-  );
+  const boxes = TOOLS.map((tool) => {
+    const box = h('input', { type: 'checkbox', value: tool.id, id: `tool-${tool.id}` }) as HTMLInputElement;
+    box.checked = boot.suggestedTools?.includes(tool.id) ?? false;
+    return box;
+  });
   return h(
     'section',
     { class: 'plan' },

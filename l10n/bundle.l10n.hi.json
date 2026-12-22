@@ -66,7 +66,7 @@
   "Mobile apps": "मोबाइल ऐप",
   "More tools": "और टूल",
   "No description.": "कोई विवरण नहीं।",
-  "No hook and no MCP server: this package starts no program.": "कोई हुक और कोई MCP सर्वर नहीं: यह पैकेज कोई प्रोग्राम शुरू नहीं करता।",
+  "No hook and no MCP server: nothing starts by itself. If the package has scripts, your assistant runs them only for a task you give it.": "कोई हुक और कोई MCP सर्वर नहीं: अपने-आप कुछ शुरू नहीं होता। अगर पैकेज में स्क्रिप्ट हैं, तो आपका सहायक उन्हें केवल आपके दिए काम के लिए चलाता है।",
   "No script runs during the installation.": "इंस्टॉलेशन के दौरान कोई स्क्रिप्ट नहीं चलती।",
   "No tool detected in this project": "इस प्रोजेक्ट में कोई टूल नहीं मिला",
   "Nothing installed in this project yet.": "इस प्रोजेक्ट में अभी कुछ भी इंस्टॉल नहीं है।",

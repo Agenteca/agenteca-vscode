@@ -230,7 +230,9 @@ export function webviewStrings() {
     notShown: t('not shown'),
     whatItInstalls: t('What this package installs'),
     whatRuns: t('What can run on this machine'),
-    nothingRuns: t('No hook and no MCP server: this package starts no program.'),
+    nothingRuns: t(
+      'No hook and no MCP server: nothing starts by itself. If the package has scripts, your assistant runs them only for a task you give it.',
+    ),
     nothingToReport: t('Nothing to report.'),
     critical: t('critical'),
     warnings: t('warning(s)'),

@@ -66,7 +66,7 @@
   "Mobile apps": "Applications mobiles",
   "More tools": "Plus d’outils",
   "No description.": "Pas de description.",
-  "No hook and no MCP server: this package starts no program.": "Aucun hook ni serveur MCP : ce paquet ne lance aucun programme.",
+  "No hook and no MCP server: nothing starts by itself. If the package has scripts, your assistant runs them only for a task you give it.": "Aucun hook ni serveur MCP : rien ne se lance tout seul. Si le paquet a des scripts, votre assistant ne les lance que pour une tâche que vous lui confiez.",
   "No script runs during the installation.": "Aucun script n’est lancé pendant l’installation.",
   "No tool detected in this project": "Aucun outil détecté dans ce projet",
   "Nothing installed in this project yet.": "Rien d’installé dans ce projet pour l’instant.",

@@ -66,7 +66,7 @@
   "Mobile apps": "移动应用",
   "More tools": "更多工具",
   "No description.": "暂无描述。",
-  "No hook and no MCP server: this package starts no program.": "没有钩子，也没有 MCP 服务器：这个软件包不会启动任何程序。",
+  "No hook and no MCP server: nothing starts by itself. If the package has scripts, your assistant runs them only for a task you give it.": "没有钩子，也没有 MCP 服务器：不会自行启动任何程序。如果软件包带有脚本，你的助手只会在你交给它任务时运行它们。",
   "No script runs during the installation.": "安装过程中不运行任何脚本。",
   "No tool detected in this project": "此项目中未检测到任何工具",
   "Nothing installed in this project yet.": "此项目中尚未安装任何内容。",

@@ -35,12 +35,28 @@ const asTools = (list: string[] | undefined): ToolId[] =>
 const installedRef = (p: InstalledPackageData) =>
   p.source === 'local' ? p.identity.replace(/^local:/, '') : p.identity;
 
-export function installedCards(packages: InstalledPackageData[]): Card[] {
+/** Identity ahub gives to a package once installed, from its source in a catalog. */
+export function catalogIdentity(source: string): string {
+  const bare = source.replace(/#.*$/, '');
+  return (/^[^/]*\.[^/]*\//.test(bare) ? bare : `github.com/${bare}`).toLowerCase();
+}
+
+const titled = (title: string | undefined): { title?: string } => (title ? { title } : {});
+
+/** The clear name the catalog gives to an installed package, by its identity. */
+function titlesOf(catalog: SearchResultData[]): (identity: string) => { title?: string } {
+  const known = new Map(catalog.map((r) => [catalogIdentity(r.source), r.title]));
+  return (identity) => titled(known.get(identity.toLowerCase()));
+}
+
+export function installedCards(packages: InstalledPackageData[], catalog: SearchResultData[] = []): Card[] {
+  const titleOf = titlesOf(catalog);
   return packages
     .filter((p) => p.direct)
     .map((p) => ({
       ref: installedRef(p),
       name: p.name,
+      ...titleOf(p.identity),
       description: t('{0} managed file(s)', [p.files.length + p.mergedFiles.length]),
       meta: p.resolvedTag ?? p.version ?? (p.commit ? p.commit.slice(0, 7) : ''),
       tools: asTools(p.targets),
@@ -48,12 +64,14 @@ export function installedCards(packages: InstalledPackageData[]): Card[] {
     }));
 }
 
-export function updateCards(packages: OutdatedPackageData[]): Card[] {
+export function updateCards(packages: OutdatedPackageData[], catalog: SearchResultData[] = []): Card[] {
+  const titleOf = titlesOf(catalog);
   return packages
     .filter((p) => p.outdated)
     .map((p) => ({
       ref: p.identity,
       name: p.name,
+      ...titleOf(p.identity),
       description: t('Latest version: {0}', [p.latest]),
       meta: `${p.current} → ${p.wanted}`,
       tools: [],
@@ -61,14 +79,18 @@ export function updateCards(packages: OutdatedPackageData[]): Card[] {
     }));
 }
 
+/** Version shown in the list: the name of a branch ("main") says nothing there. */
+const listedVersion = (version: string | undefined): string => (version && /\d/.test(version) ? version : '');
+
 /** Catalog results; a package already installed (same name) is marked as such. */
 export function catalogCards(results: SearchResultData[], installed: InstalledPackageData[]): Card[] {
   const names = new Set(installed.filter((p) => p.direct).map((p) => p.name));
   return results.map((r) => ({
     ref: `${r.name}@${r.registry}`,
     name: r.name,
+    ...titled(r.title),
     description: r.description ?? t('No description.'),
-    meta: r.version ?? '',
+    meta: listedVersion(r.version),
     tools: asTools(r.tools),
     ...(r.webUrl ? { webUrl: r.webUrl } : {}),
     ...(r.stars ? { stars: r.stars } : {}),
@@ -102,6 +124,7 @@ export function packageView(info: InfoData, ref: string, installed: boolean, web
   return {
     ref,
     name: info.name,
+    ...titled(info.title),
     ...(info.version ? { version: info.version } : {}),
     ...(info.description ? { description: info.description } : {}),
     ...(info.license ? { license: info.license } : {}),

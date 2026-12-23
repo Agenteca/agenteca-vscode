@@ -25,6 +25,8 @@ export interface Card {
   /** Reference passed to ahub (identity, name@registry…). */
   ref: string;
   name: string;
+  /** What it does in a few words, from its catalog: shown first, `name` stays in small print. */
+  title?: string;
   description: string;
   /** Short line under the name: version, tools or "1.0.0 → 1.1.0". */
   meta: string;
@@ -67,6 +69,8 @@ export interface SidebarState {
 export interface PackageView {
   ref: string;
   name: string;
+  /** What it does in a few words, from its catalog: shown first, `name` stays in small print. */
+  title?: string;
   version?: string;
   description?: string;
   license?: string;

@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Changed
+
+- Packages are shown by what they do (« Create and edit Word documents »), in your language, as on the catalog site; their technical name (`docx`) stays in small print.
+
 ## [0.4.2] - 2026-12-22
 
 ### Fixed

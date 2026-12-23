@@ -23,6 +23,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     warnings: [],
   };
   private results: SearchResultData[] = [];
+  /** The whole catalog, read at the start: the names of the installed packages come from it. */
+  private directory: SearchResultData[] = [];
   private installedData: InstalledPackageData[] = [];
   private loadId = 0;
 
@@ -82,6 +84,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     if (id !== this.loadId) return;
     this.installedData = installed;
     this.results = found?.results ?? [];
+    if (found && !this.state.query) this.directory = found.results;
     const foundUsages = usages(this.results);
     const usage = foundUsages.some((u) => u.tag === this.state.usage) ? this.state.usage : undefined;
     this.state = {
@@ -90,8 +93,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       usage,
       loading: false,
       ...(error ? { error } : { error: undefined }),
-      installed: installedCards(installed),
-      updates: updateCards(outdated),
+      installed: installedCards(installed, this.directory),
+      updates: updateCards(outdated, this.directory),
       catalog: this.filtered(),
       warnings: found?.failures.map((f) => `${f.registry}: ${f.message}`) ?? [],
     };
@@ -124,14 +127,14 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(
           (c) => c.ref === m.ref,
         );
-        await this.panels.open(m.ref, card?.name ?? m.ref, card?.webUrl);
+        await this.panels.open(m.ref, card?.title ?? card?.name ?? m.ref, card?.webUrl);
         return;
       }
       case 'act': {
         const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(
           (c) => c.ref === m.ref,
         );
-        await this.panels.open(m.ref, card?.name ?? m.ref, card?.webUrl, m.action);
+        await this.panels.open(m.ref, card?.title ?? card?.name ?? m.ref, card?.webUrl, m.action);
         return;
       }
       case 'updateAll':

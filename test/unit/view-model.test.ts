@@ -65,10 +65,20 @@ describe('cards of the sidebar', () => {
     ]);
   });
 
+  it('names the installed packages and their updates as the catalog does', () => {
+    const catalog = [
+      { name: 'demo', title: 'Try things out', registry: 'agenteca', source: 'Acme/demo#v1.0.0' },
+    ] as SearchResultData[];
+    expect(installedCards(installed, catalog).map((c) => c.title)).toEqual(['Try things out', undefined]);
+    const update = { identity: 'github.com/acme/demo', name: 'demo', outdated: true };
+    expect(updateCards([update] as never, catalog)[0]!.title).toBe('Try things out');
+  });
+
   it('marks catalog packages already installed and keeps their web page', () => {
     const results = [
       {
         name: 'demo',
+        title: 'Try things out',
         registry: 'agenteca',
         source: 'acme/demo',
         version: '1.1.0',
@@ -78,12 +88,20 @@ describe('cards of the sidebar', () => {
         rating: { average: 4.5, count: 12 },
         installs: 99,
       },
-      { name: 'new', registry: 'team', source: 'acme/new', description: 'New one', stars: 0 },
+      {
+        name: 'new',
+        registry: 'team',
+        source: 'acme/new',
+        version: 'main',
+        description: 'New one',
+        stars: 0,
+      },
     ] as SearchResultData[];
     expect(catalogCards(results, installed)).toEqual([
       {
         ref: 'demo@agenteca',
         name: 'demo',
+        title: 'Try things out',
         description: 'No description.',
         meta: '1.1.0',
         tools: ['claude'],

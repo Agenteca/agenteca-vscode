@@ -82,8 +82,10 @@ class PackagePanel {
   }
 
   async start(action: 'install' | 'update' | 'remove', tools?: ToolId[]): Promise<void> {
-    this.kind = action === 'install' ? 'add' : action;
-    if (tools) this.tools = tools;
+    const kind = action === 'install' ? 'add' : action;
+    // The tools picked for an installation are not those of a later update.
+    if (tools || kind !== this.kind) this.tools = tools;
+    this.kind = kind;
     this.set({
       busy: t('Agenteca: {0} — computing the plan…', [this.state.title]),
       error: undefined,

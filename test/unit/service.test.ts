@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { Tool } from '@agenteca/cli/client';
 import { AhubService, ahubCommand, UserError } from '../../src/service';
 
 const require = createRequire(import.meta.url);
@@ -16,7 +17,7 @@ afterAll(async () => {
   await Promise.all(created.map((d) => rm(d, { recursive: true, force: true })));
 });
 
-async function project(): Promise<{ cwd: string; service: AhubService }> {
+async function project(tools: Tool[] = []): Promise<{ cwd: string; service: AhubService }> {
   const cwd = await mkdtemp(path.join(os.tmpdir(), 'agenteca-vscode-'));
   created.push(cwd);
   await mkdir(path.join(cwd, 'local-pkg', '.apm', 'skills', 'hello'), { recursive: true });
@@ -35,7 +36,7 @@ async function project(): Promise<{ cwd: string; service: AhubService }> {
   };
   return {
     cwd,
-    service: new AhubService(() => ({ ahubPath: process.execPath, binArgs: [BIN], tools: [], cwd, env })),
+    service: new AhubService(() => ({ ahubPath: process.execPath, binArgs: [BIN], tools, cwd, env })),
   };
 }
 
@@ -61,6 +62,30 @@ describe('service (vraie CLI ahub)', () => {
     expect(
       (await service.info('./local-pkg')).files.find((f) => f.path.endsWith('SKILL.md'))!.text,
     ).toContain('Bonjour.');
+  });
+
+  it('uses the tools of the settings to install, and never takes a package out of the others', async () => {
+    const { cwd, service } = await project(['claude']);
+    const files = async (tools?: Tool[]) =>
+      (await service.plan('add', ['./local-pkg'], tools)).files.map((f) => f.path).sort();
+    expect(await files()).toEqual(['.claude/skills/hello/SKILL.md']);
+
+    const both: Tool[] = ['claude', 'cursor'];
+    const plan = await service.plan('add', ['./local-pkg'], both);
+    await service.apply('add', ['./local-pkg'], plan.planHash, both);
+    const installed = async () => (await service.installed()).map((p) => [...(p.targets ?? [])].sort());
+    expect(await installed()).toEqual([both]);
+
+    await writeFile(
+      path.join(cwd, 'local-pkg', '.apm', 'skills', 'hello', 'SKILL.md'),
+      '---\nname: hello\ndescription: Dit bonjour.\n---\nBonjour à tous.\n',
+    );
+    for (const packages of [['./local-pkg'], []]) {
+      const update = await service.plan('update', packages);
+      expect(update.removals).toEqual([]);
+      await service.apply('update', packages, update.planHash);
+      expect(await installed()).toEqual([both]);
+    }
   });
 
   it('turns errors into messages for the user', async () => {

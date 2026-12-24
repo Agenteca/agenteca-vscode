@@ -100,8 +100,12 @@ export class AhubService {
     return this.data(await this.unwrap((c) => c.info(pkg, { files: true }), false));
   }
 
-  private options(tools: Tool[] | undefined, overwrite: string[]) {
-    const selected = tools ?? this.config().tools;
+  /**
+   * The tools of the settings are those of an installation. `--tool` is the complete list of the tools
+   * of a package: with an update, it would take the package out of the others.
+   */
+  private options(kind: ChangeKind, tools: Tool[] | undefined, overwrite: string[]) {
+    const selected = tools ?? (kind === 'add' ? this.config().tools : []);
     return {
       ...(selected.length > 0 ? { tools: selected } : {}),
       ...(overwrite.length > 0 ? { overwrite } : {}),
@@ -115,7 +119,7 @@ export class AhubService {
     tools?: Tool[],
     overwrite: string[] = [],
   ): Promise<ChangeData> {
-    const env = await this.unwrap((c) => c.plan(kind, packages, this.options(tools, overwrite)));
+    const env = await this.unwrap((c) => c.plan(kind, packages, this.options(kind, tools, overwrite)));
     return this.data(env);
   }
 
@@ -130,7 +134,9 @@ export class AhubService {
     tools?: Tool[],
     overwrite: string[] = [],
   ): Promise<ChangeData & { notices: string[] }> {
-    const env = await this.unwrap((c) => c.apply(kind, packages, planHash, this.options(tools, overwrite)));
+    const env = await this.unwrap((c) =>
+      c.apply(kind, packages, planHash, this.options(kind, tools, overwrite)),
+    );
     if (!env.ok)
       throw new UserError(
         env.error?.message ?? t('Unknown error'),

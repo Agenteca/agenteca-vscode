@@ -4,7 +4,7 @@ Browse a catalog of AI agents, read what a package contains, install it and keep
 
 The extension also works in Cursor, VSCodium and other VS Code derivatives, through Open VSX.
 
-> Version 0.6.1. Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca) (`agenteca.agenteca`). For Cursor, VSCodium and other VS Code derivatives, install it from [Open VSX](https://open-vsx.org/extension/agenteca/agenteca). The `.vsix` file is also attached to each [GitHub release](https://github.com/agenteca/agenteca-vscode/releases).
+> Version 0.6.2. Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca) (`agenteca.agenteca`). For Cursor, VSCodium and other VS Code derivatives, install it from [Open VSX](https://open-vsx.org/extension/agenteca/agenteca). The `.vsix` file is also attached to each [GitHub release](https://github.com/agenteca/agenteca-vscode/releases).
 
 ## Requirements
 
@@ -48,10 +48,10 @@ Texts of the code are translated in `l10n/bundle.l10n.<language>.json`, those of
 
 ## Settings
 
-| Setting             | Default   | Purpose                                                                                                                                              |
-| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agenteca.ahubPath` | _(empty)_ | Path of an `ahub` command to use instead of the included one                                                                                         |
-| `agenteca.tools`    | `[]`      | Target tools (`claude`, `codex`, `copilot`, `cursor`). Empty: those of the manifest, otherwise those detected; failing that, the extension asks you. |
+| Setting             | Default   | Purpose                                                                                                                                                                                                          |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agenteca.ahubPath` | _(empty)_ | Path of an `ahub` command to use instead of the included one                                                                                                                                                     |
+| `agenteca.tools`    | `[]`      | Target tools at installation (`claude`, `codex`, `copilot`, `cursor`…); an update keeps the tools of each package. Empty: those of the manifest, otherwise those detected; failing that, the extension asks you. |
 
 Registries are configured in a terminal: `ahub registry add <url>`.
 

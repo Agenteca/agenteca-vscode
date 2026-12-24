@@ -71,7 +71,10 @@ const SIGN: Record<string, string> = { create: '+', update: '~', conflict: '!', 
 /** Plan as plain text, shown before anything is written. */
 export function planText(plan: ChangeData): string {
   const lines: string[] = [
-    t('Scope: {0} — tools: {1}', [plan.scope === 'user' ? t('user') : t('project'), plan.targets.join(', ')]),
+    t('Scope: {0} — tools: {1}', [
+      plan.scope === 'user' ? t('user') : t('project'),
+      (plan.appliesTo ?? plan.targets).join(', '),
+    ]),
   ];
   const changed = plan.packages.filter((p) => p.change !== 'unchanged');
   if (changed.length > 0 || plan.removedPackages.length > 0) {

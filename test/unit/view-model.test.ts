@@ -289,6 +289,10 @@ describe('package panel', () => {
         { path: '.mcp.json', reason: 'merge' },
       ],
     } as unknown as ChangeData;
+    // For Claude Code alone, in a project that also has Codex; an older ahub does not say it.
+    const several = { ...plan, targets: ['claude', 'codex'] } as ChangeData;
+    expect(planView('add', { ...several, appliesTo: ['claude'] }).targets).toEqual(['claude']);
+    expect(planView('add', several).targets).toEqual(['claude', 'codex']);
     expect(planView('add', plan)).toMatchObject({
       write: [
         { path: 'a', action: 'create' },

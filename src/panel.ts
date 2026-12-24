@@ -2,13 +2,14 @@ import * as vscode from 'vscode';
 import { t } from './l10n';
 import type { FromWebview, PanelState, ToolId } from './protocol';
 import { type AhubService, type ChangeKind, UserError } from './service';
-import { packageView, planView } from './view-model';
+import { packageView, packView, planView } from './view-model';
 import { webviewHtml, webviewOptions } from './webview-host';
 
 const ALL = '*';
+const PACK = 'pack:';
 
 /**
- * One panel per package: its content, then the plan of an installation, update or removal,
+ * One panel per package (or per pack: several packages, ticked): its content, then the plan of an installation, update or removal,
  * applied only after the user approves that exact plan (planHash).
  */
 class PackagePanel {
@@ -16,6 +17,8 @@ class PackagePanel {
   private kind: ChangeKind = 'add';
   private tools: ToolId[] | undefined;
   private overwrite: string[] = [];
+  /** In a pack, the packages left ticked. */
+  private chosen: string[] = [];
 
   constructor(
     readonly panel: vscode.WebviewPanel,
@@ -42,6 +45,7 @@ class PackagePanel {
 
   async load(): Promise<void> {
     if (this.ref === ALL) return;
+    if (this.ref.startsWith(PACK)) return this.loadPack();
     this.set({ busy: t('Agenteca: reading the package…') });
     try {
       const [info, installed] = await Promise.all([
@@ -54,6 +58,21 @@ class PackagePanel {
         busy: undefined,
         error: undefined,
       });
+    } catch (e) {
+      this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  private async loadPack(): Promise<void> {
+    this.set({ busy: t('Agenteca: reading the catalog…') });
+    try {
+      const [pack, installed] = await Promise.all([
+        this.service.pack(this.ref.slice(PACK.length)),
+        this.service.installed().catch(() => []),
+      ]);
+      if (!pack) return;
+      this.panel.title = pack.title;
+      this.set({ title: pack.title, pack: packView(pack, installed), busy: undefined, error: undefined });
     } catch (e) {
       this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
     }
@@ -79,6 +98,7 @@ class PackagePanel {
   }
 
   private packages(): string[] {
+    if (this.ref.startsWith(PACK)) return this.chosen;
     return this.ref === ALL ? [] : [this.ref];
   }
 
@@ -98,6 +118,7 @@ class PackagePanel {
         done: message,
         ...(this.state.pkg ? { pkg: { ...this.state.pkg, installed: this.kind !== 'remove' } } : {}),
       });
+      if (this.state.pack) await this.loadPack();
       void vscode.window.showInformationMessage(message);
       // Shown once by ahub: what install counts send, with a way to turn them off at once.
       for (const notice of done.notices) {
@@ -117,6 +138,9 @@ class PackagePanel {
         this.post();
         return;
       case 'plan':
+        // Only packages of the pack that is shown.
+        if (m.refs) this.chosen = m.refs.filter((r) => this.state.pack?.items.some((i) => i.ref === r));
+        if (this.state.pack && this.chosen.length === 0) return;
         await this.start(m.action, m.tools);
         return;
       case 'apply':
@@ -177,6 +201,11 @@ export class PanelManager {
     const view = this.create(ref, name, webUrl);
     await view.load();
     if (action) await view.start(action);
+  }
+
+  /** Opens a pack, `name@registry`: its packages, to install together. */
+  async openPack(ref: string, title: string): Promise<void> {
+    await this.create(`${PACK}${ref}`, title, undefined).load();
   }
 
   async openUpdateAll(): Promise<void> {

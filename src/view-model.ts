@@ -3,10 +3,11 @@ import type {
   InfoData,
   InstalledPackageData,
   OutdatedPackageData,
+  PackData,
   SearchResultData,
 } from '@agenteca/cli/client';
 import { hasChanges } from './model';
-import type { Card, PackageView, PlanView, ToolId, Usage } from './protocol';
+import type { Card, PackageView, PackCard, PackView, PlanView, ToolId, Usage } from './protocol';
 import { t } from './l10n';
 
 /** Pure logic of the webviews, with no dependency on the VS Code API: testable as is. */
@@ -100,6 +101,32 @@ export function catalogCards(results: SearchResultData[], installed: InstalledPa
   }));
 }
 
+/** The packs of the catalogs, as lines of the list. */
+export function packCards(packs: PackData[]): PackCard[] {
+  return packs.map((p) => ({
+    ref: `${p.name}@${p.registry}`,
+    name: p.name,
+    title: p.title,
+    description: p.description ?? '',
+    count: p.count,
+  }));
+}
+
+/** The packages of a pack, those already installed marked as such. */
+export function packView(pack: PackData, installed: InstalledPackageData[]): PackView {
+  return {
+    ...(pack.description ? { description: pack.description } : {}),
+    ...(pack.webUrl ? { webUrl: pack.webUrl } : {}),
+    items: catalogCards(pack.packages ?? [], installed).map((c) => ({
+      ref: c.ref,
+      name: c.name,
+      ...titled(c.title),
+      description: c.description,
+      installed: c.action === 'installed',
+    })),
+  };
+}
+
 const scanView = (scan: InfoData['scan']): PackageView['scan'] => ({
   blocked: scan.blocked,
   critical: scan.summary.critical,
@@ -137,7 +164,7 @@ export function packageView(info: InfoData, ref: string, installed: boolean, web
       ...c.hooks.map((h) => ({
         kind: 'hook' as const,
         name: h,
-        detail: t('run by your tool at certain moments'),
+        detail: t('starts by itself at certain moments'),
       })),
       ...info.mcpServers.map((m) => ({
         kind: 'mcp' as const,
@@ -154,6 +181,18 @@ export function packageView(info: InfoData, ref: string, installed: boolean, web
   };
 }
 
+/** What the plan starts or connects to: once each, without the servers left with no address. */
+function planRuns(plan: ChangeData): PlanView['runs'] {
+  const runs = plan.executables
+    .filter((e) => e.command)
+    .map((e) => ({
+      kind: e.kind === 'hook' ? ('hook' as const) : ('mcp' as const),
+      name: e.name,
+      detail: `${e.command} (${e.target}, ${e.detail})`,
+    }));
+  return [...new Map(runs.map((r) => [JSON.stringify(r), r])).values()];
+}
+
 export function planView(kind: PlanView['kind'], plan: ChangeData): PlanView {
   return {
     kind,
@@ -168,11 +207,7 @@ export function planView(kind: PlanView['kind'], plan: ChangeData): PlanView {
     config: plan.configFiles
       .filter((c) => c.action !== 'unchanged')
       .map((c) => ({ path: c.path, changes: c.changes.join(', ') })),
-    runs: plan.executables.map((e) => ({
-      kind: e.kind === 'hook' ? ('hook' as const) : ('mcp' as const),
-      name: e.name,
-      detail: `${e.command} (${e.target}, ${e.detail})`,
-    })),
+    runs: planRuns(plan),
     scan: scanView(plan.scan),
     conflicts: plan.conflicts.filter((c) => c.reason !== 'merge').map((c) => c.path),
     empty: !hasChanges(plan),
@@ -230,6 +265,10 @@ export function webviewStrings() {
     search: t('Search the catalog'),
     usagesTitle: t('Explore by use'),
     explore: t('Explore'),
+    packsTab: t('Packs'),
+    noPack: t('No pack in your catalogs.'),
+    packText: t('Untick what you do not want, then continue.'),
+    packSize: t('{0} package|{0} packages'),
     installedTab: t('Installed'),
     updatesTab: t('Updates'),
     install: t('Install'),
@@ -248,29 +287,42 @@ export function webviewStrings() {
     installCount: t('{0} installs'),
     overview: t('Overview'),
     contents: t('Contents'),
-    security: t('Security check'),
+    security: t('Security'),
     chooseFile: t('Choose a file to read it.'),
     notShown: t('not shown'),
     whatItInstalls: t('What this package installs'),
-    whatRuns: t('What can run on this machine'),
+    whatRuns: t('Programs and online services'),
     nothingRuns: t(
-      'No hook and no MCP server: nothing starts by itself. If the package has scripts, your assistant runs them only for a task you give it.',
+      'Nothing starts by itself. If this package contains small programs, your assistant may use them to do what you ask.',
     ),
-    nothingToReport: t('Nothing to report.'),
-    critical: t('critical'),
-    warnings: t('warning(s)'),
-    blocked: t('The security check blocks this package: installation is refused.'),
+    nothingToReport: t('Our security check found nothing suspicious.'),
+    unusual: t(
+      'Our security check noticed {0} unusual thing: have a look before installing.|Our security check noticed {0} unusual things: have a look before installing.',
+    ),
+    blocked: t('We found a serious problem: Agenteca blocks its installation.'),
     source: t('Source'),
     license: t('License'),
     revision: t('Revision'),
-    planTitle: t('Plan'),
+    beforeInstall: t('Before installing'),
+    beforeUpdate: t('Before updating'),
+    beforeRemove: t('Before removing'),
+    installNow: t('Install now'),
+    updateNow: t('Update now'),
+    removeNow: t('Remove now'),
     planFor: t('Tools:'),
-    planWrite: t('Files written or changed'),
+    writes: t(
+      'Adds or changes {0} file in the folders of these tools.|Adds or changes {0} files in the folders of these tools.',
+    ),
+    deletes: t('Deletes {0} file that Agenteca had added.|Deletes {0} files that Agenteca had added.'),
+    programs: t('It can start {0} program on your computer.|It can start {0} programs on your computer.'),
+    services: t(
+      'It connects your assistant to {0} online service.|It connects your assistant to {0} online services.',
+    ),
+    everyFile: t('See every file'),
+    planWrite: t('Files added or changed'),
     planRemove: t('Files removed'),
     planConfig: t('Configuration files changed (only these entries)'),
-    planRuns: t('What can run'),
-    noScript: t('No script runs during the installation.'),
-    apply: t('Apply this plan'),
+    noScript: t('Nothing starts during the installation.'),
     cancel: t('Cancel'),
     conflicts: t('These files were edited by hand and would be overwritten or deleted:'),
     overwrite: t('Overwrite these files'),

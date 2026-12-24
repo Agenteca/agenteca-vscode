@@ -1,9 +1,17 @@
-import type { ChangeData, InfoData, InstalledPackageData, SearchResultData } from '@agenteca/cli/client';
+import type {
+  ChangeData,
+  InfoData,
+  InstalledPackageData,
+  PackData,
+  SearchResultData,
+} from '@agenteca/cli/client';
 import { describe, expect, it } from 'vitest';
 import {
   catalogCards,
   installedCards,
   packageView,
+  packCards,
+  packView,
   planView,
   updateCards,
   usageLabel,
@@ -147,6 +155,48 @@ describe('cards of the sidebar', () => {
   });
 });
 
+describe('packs', () => {
+  const pack = {
+    name: 'writing',
+    title: 'Écriture',
+    description: 'Écrire mieux.',
+    registry: 'agenteca',
+    count: 2,
+    webUrl: 'https://agenteca.org/collections/writing',
+    packages: [
+      { name: 'demo', registry: 'agenteca', source: 'acme/demo', description: 'A demo' },
+      { name: 'pdf', title: 'Read PDF files', registry: 'agenteca', source: 'a/pdf', description: 'PDF' },
+    ],
+  } as unknown as PackData;
+
+  it('lists the packs of the catalogs', () => {
+    expect(packCards([pack])).toEqual([
+      {
+        ref: 'writing@agenteca',
+        name: 'writing',
+        title: 'Écriture',
+        description: 'Écrire mieux.',
+        count: 2,
+      },
+    ]);
+  });
+
+  it('shows the packages of a pack, with those already installed', () => {
+    const view = packView(pack, installed);
+    expect(view).toMatchObject({ description: 'Écrire mieux.', webUrl: pack.webUrl });
+    expect(view.items).toEqual([
+      { ref: 'demo@agenteca', name: 'demo', description: 'A demo', installed: true },
+      {
+        ref: 'pdf@agenteca',
+        name: 'pdf',
+        title: 'Read PDF files',
+        description: 'PDF',
+        installed: false,
+      },
+    ]);
+  });
+});
+
 describe('package panel', () => {
   const info = {
     name: 'demo',
@@ -183,7 +233,7 @@ describe('package panel', () => {
       'MCP servers',
     ]);
     expect(view.runs).toEqual([
-      { kind: 'hook', name: 'notify', detail: 'run by your tool at certain moments' },
+      { kind: 'hook', name: 'notify', detail: 'starts by itself at certain moments' },
       { kind: 'mcp', name: 'tracker', detail: 'npx -y @acme/tracker' },
     ]);
     expect(view.scan).toEqual({

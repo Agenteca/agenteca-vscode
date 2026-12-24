@@ -86,6 +86,16 @@ export class AhubService {
   async search(query: string) {
     return this.data(await this.unwrap((c) => c.search(query), false));
   }
+  /** The packs of the catalogs: ready-made sets of packages for a job. */
+  async packs() {
+    return this.data(await this.unwrap((c) => c.packs(), false)).packs;
+  }
+  /** One pack, `name@registry`, with its packages. */
+  async pack(ref: string) {
+    const [name, registry] = ref.split('@');
+    const { packs } = this.data(await this.unwrap((c) => c.packs(name, registry ? { registry } : {}), false));
+    return packs[0];
+  }
   async info(pkg: string) {
     return this.data(await this.unwrap((c) => c.info(pkg, { files: true }), false));
   }

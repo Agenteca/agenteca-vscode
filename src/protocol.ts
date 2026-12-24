@@ -49,8 +49,18 @@ export interface Usage {
   count: number;
 }
 
+/** A ready-made set of packages for a job, from a catalog. */
+export interface PackCard {
+  /** `name@registry`. */
+  ref: string;
+  name: string;
+  title: string;
+  description: string;
+  count: number;
+}
+
 export interface SidebarState {
-  tab: 'catalog' | 'installed' | 'updates';
+  tab: 'catalog' | 'packs' | 'installed' | 'updates';
   query: string;
   tools: ToolId[];
   /** Uses found in the results, most frequent first, to explore the catalog. */
@@ -60,6 +70,7 @@ export interface SidebarState {
   loading: boolean;
   error?: string;
   catalog: Card[];
+  packs: PackCard[];
   installed: Card[];
   updates: Card[];
   /** Registries that could not be read, as short messages. */
@@ -89,6 +100,14 @@ export interface PackageView {
   files: Array<{ path: string; size: number; text?: string }>;
 }
 
+/** The packages of a pack; the ones to install are ticked in the page. */
+export interface PackView {
+  description?: string;
+  /** Page of the pack on the catalog site. */
+  webUrl?: string;
+  items: Array<{ ref: string; name: string; title?: string; description: string; installed: boolean }>;
+}
+
 export interface PlanView {
   kind: 'add' | 'update' | 'remove';
   planHash: string;
@@ -110,6 +129,7 @@ export interface PlanView {
 export interface PanelState {
   title: string;
   pkg?: PackageView;
+  pack?: PackView;
   plan?: PlanView;
   /** Tools must be chosen: none was detected in the project. */
   chooseTools?: boolean;
@@ -124,11 +144,13 @@ export type FromWebview =
   | { type: 'search'; query: string; tools: ToolId[] }
   | { type: 'tab'; tab: SidebarState['tab'] }
   | { type: 'open'; ref: string }
+  | { type: 'openPack'; ref: string }
   | { type: 'act'; ref: string; action: 'install' | 'update' | 'remove' }
   | { type: 'updateAll' }
   | { type: 'refresh' }
   | { type: 'openWeb'; url: string }
-  | { type: 'plan'; action: 'install' | 'update' | 'remove'; tools?: ToolId[] }
+  /** `refs`: the packages left ticked in a pack. */
+  | { type: 'plan'; action: 'install' | 'update' | 'remove'; tools?: ToolId[]; refs?: string[] }
   | { type: 'apply'; planHash: string }
   | { type: 'overwrite' }
   | { type: 'cancel' };

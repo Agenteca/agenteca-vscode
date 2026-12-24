@@ -4,7 +4,7 @@ Browse a catalog of AI agents, read what a package contains, install it and keep
 
 The extension also works in Cursor, VSCodium and other VS Code derivatives, through Open VSX.
 
-> Version 0.5.0. Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca) (`agenteca.agenteca`). For Cursor, VSCodium and other VS Code derivatives, install it from [Open VSX](https://open-vsx.org/extension/agenteca/agenteca). The `.vsix` file is also attached to each [GitHub release](https://github.com/agenteca/agenteca-vscode/releases).
+> Version 0.6.0. Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca) (`agenteca.agenteca`). For Cursor, VSCodium and other VS Code derivatives, install it from [Open VSX](https://open-vsx.org/extension/agenteca/agenteca). The `.vsix` file is also attached to each [GitHub release](https://github.com/agenteca/agenteca-vscode/releases).
 
 ## Requirements
 
@@ -19,19 +19,20 @@ The catalog can be browsed with no folder open; installing a package needs a pro
 An **Agenteca** icon in the activity bar opens the catalog, in the look of the catalog site:
 
 - **Explore**: the official Agenteca catalog and the registries you added, with a search field and filters by tool. Each package is a card (icon, description, tools) with an **Install** button.
+- **Packs**: the ready-made sets of packages of the catalog for a job (marketing, human resources, legal…). Opening one shows its packages, to install them all, or those you leave ticked, with one plan.
 - **Installed**: the packages of the project, to remove them.
 - **Updates**: packages with a newer version that respects the manifest, one by one or all at once.
 
 Clicking a package opens its **panel**: what it installs, what it can run on your machine (hooks, MCP servers with their exact command), every file, and the result of the security check, with a link to its page on the catalog site.
 
-Links "Open in VS Code" of the catalog site (`vscode://agenteca.agenteca/open?package=<name>`) open the same panel. The commands are also in the Command Palette, under "Agenteca".
+Links "Open in VS Code" of the catalog site (`vscode://agenteca.agenteca/open?package=<name>`) open the same panel; `?pack=<name>` opens a pack. The commands are also in the Command Palette, under "Agenteca".
 
 ## Nothing is written without your agreement
 
 Installing, updating or removing always goes like this:
 
-1. The extension asks `ahub` for the **plan** and shows it in the panel: files written or removed, configuration files modified, hooks and MCP servers with their exact command, result of the security scan.
-2. You **apply** that plan with its button, or cancel.
+1. The extension asks `ahub` for the **plan** and shows it in the panel, in plain sentences: how many files change, what can start on your computer, the online services it uses, what the security check noticed. Every file and every exact command are one click away.
+2. You accept that plan with its button (**Install now**, **Update now**, **Remove now**), or cancel.
 3. `ahub` applies that exact plan; if the repository changed in between, it refuses and the new plan has to be read.
 
 - A package whose scan finds a **critical problem** cannot be installed from the extension.
@@ -47,10 +48,10 @@ Texts of the code are translated in `l10n/bundle.l10n.<language>.json`, those of
 
 ## Settings
 
-| Setting | Default | Purpose |
-|---|---|---|
-| `agenteca.ahubPath` | *(empty)* | Path of an `ahub` command to use instead of the included one |
-| `agenteca.tools` | `[]` | Target tools (`claude`, `codex`, `copilot`, `cursor`). Empty: those of the manifest, otherwise those detected; failing that, the extension asks you. |
+| Setting             | Default   | Purpose                                                                                                                                              |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agenteca.ahubPath` | _(empty)_ | Path of an `ahub` command to use instead of the included one                                                                                         |
+| `agenteca.tools`    | `[]`      | Target tools (`claude`, `codex`, `copilot`, `cursor`). Empty: those of the manifest, otherwise those detected; failing that, the extension asks you. |
 
 Registries are configured in a terminal: `ahub registry add <url>`.
 

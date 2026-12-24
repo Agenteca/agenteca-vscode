@@ -7,6 +7,8 @@ import type {
   Boot,
   Card,
   FromWebview,
+  PackCard,
+  PackView,
   PanelState,
   PlanView,
   SidebarState,
@@ -167,6 +169,13 @@ function actionButton(card: Card): HTMLElement {
 const format = (message: string, ...args: string[]): string =>
   message.replace(/\{(\d+)\}/g, (_, i: string) => args[Number(i)] ?? '');
 
+/** The form of a "one|several" text for a number, in the language of the editor. */
+function plural(message: string, n: number): string {
+  const [one, other = one] = message.split('|');
+  const rules = new Intl.PluralRules(document.documentElement.lang || 'en');
+  return format((rules.select(n) === 'one' ? one : other)!, String(n));
+}
+
 /** Rating, GitHub stars and installs of a catalog card, in the language of the editor. */
 function popularity(card: Card): HTMLElement[] {
   const lang = document.documentElement.lang || 'en';
@@ -233,6 +242,29 @@ function cardItem(card: Card): HTMLElement {
   );
 }
 
+/** A pack of the list: it opens its packages, to install together. */
+const packItem = (pack: PackCard): HTMLElement =>
+  h(
+    'li',
+    {},
+    h(
+      'button',
+      {
+        class: 'item',
+        title: pack.description,
+        onclick: () => vscode.postMessage({ type: 'openPack', ref: pack.ref }),
+      },
+      icon(pack.name),
+      h(
+        'span',
+        { class: 'body' },
+        h('b', {}, pack.title),
+        h('span', { class: 'desc' }, pack.description),
+        h('span', { class: 'meta' }, plural(s.packSize, pack.count)),
+      ),
+    ),
+  );
+
 /** Uses of the catalog (its tags), to explore it like the home page of the site. */
 function usageChips(state: SidebarState): HTMLElement {
   return h(
@@ -296,10 +328,18 @@ function renderSidebar(state: SidebarState): void {
       label,
       count ? h('span', { class: 'count' }, String(count)) : null,
     );
-  const list =
-    state.tab === 'catalog' ? state.catalog : state.tab === 'installed' ? state.installed : state.updates;
-  const empty =
-    state.tab === 'catalog' ? s.noResult : state.tab === 'installed' ? s.nothingInstalled : s.upToDate;
+  const list = {
+    catalog: () => state.catalog.map(cardItem),
+    packs: () => state.packs.map(packItem),
+    installed: () => state.installed.map(cardItem),
+    updates: () => state.updates.map(cardItem),
+  }[state.tab]();
+  const empty = {
+    catalog: s.noResult,
+    packs: s.noPack,
+    installed: s.nothingInstalled,
+    updates: s.upToDate,
+  }[state.tab];
   fill(
     app,
     h(
@@ -312,6 +352,7 @@ function renderSidebar(state: SidebarState): void {
         'div',
         { class: 'tabs', role: 'tablist' },
         tab('catalog', s.explore),
+        tab('packs', s.packsTab),
         tab('installed', s.installedTab, state.installed.length),
         tab('updates', s.updatesTab, state.updates.length),
       ),
@@ -333,7 +374,7 @@ function renderSidebar(state: SidebarState): void {
       ? h('p', { class: 'muted pad' }, s.loading)
       : list.length === 0
         ? h('p', { class: 'muted pad' }, empty)
-        : h('ul', { class: 'list' }, ...list.map(cardItem)),
+        : h('ul', { class: 'list' }, ...list),
   );
   if (active === 'q') {
     search.focus();
@@ -347,27 +388,19 @@ let panelTab: 'overview' | 'files' | 'security' = 'overview';
 let selectedFile: string | undefined;
 let lastAction: 'install' | 'update' | 'remove' = 'install';
 
+/** What the security check says, in one sentence, then what it noticed. */
 function scanBlock(scan: PlanView['scan']): HTMLElement {
+  const points = scan.findings.length;
   const tone = scan.blocked ? 'danger' : scan.critical + scan.warning > 0 ? 'warning' : 'ok';
   return h(
     'div',
     { class: `notice ${tone}` },
-    h(
-      'p',
-      {},
-      h('b', {}, s.security),
-      ' — ',
-      scan.blocked
-        ? s.blocked
-        : scan.critical + scan.warning === 0
-          ? s.nothingToReport
-          : `${scan.critical} ${s.critical}, ${scan.warning} ${s.warnings}`,
-    ),
-    scan.findings.length > 0
+    h('p', {}, scan.blocked ? s.blocked : points === 0 ? s.nothingToReport : plural(s.unusual, points)),
+    points > 0
       ? h(
           'ul',
-          {},
-          ...scan.findings.map((f) => h('li', {}, h('code', {}, f.where), ` [${f.severity}] ${f.message}`)),
+          { class: 'findings' },
+          ...scan.findings.map((f) => h('li', {}, f.message, h('code', { class: 'where' }, f.where))),
         )
       : null,
   );
@@ -395,6 +428,33 @@ function runsList(runs: PlanView['runs']): HTMLElement {
       );
 }
 
+const planWords = (kind: PlanView['kind']) =>
+  ({
+    add: { title: s.beforeInstall, apply: s.installNow },
+    update: { title: s.beforeUpdate, apply: s.updateNow },
+    remove: { title: s.beforeRemove, apply: s.removeNow },
+  })[kind];
+
+/** What the plan does, in plain sentences; the exact commands and files are one click away. */
+function planSentences(plan: PlanView): HTMLElement {
+  const services = plan.runs.filter((r) => r.kind === 'mcp' && /^https?:/.test(r.detail)).length;
+  const lines: Array<[string, number]> = [
+    [s.writes, plan.write.length + plan.config.length],
+    [s.deletes, plan.remove.length],
+    [s.programs, plan.runs.length - services],
+    [s.services, services],
+  ];
+  return h(
+    'ul',
+    { class: 'says' },
+    ...lines.filter(([, n]) => n > 0).map(([text, n]) => h('li', {}, plural(text, n))),
+    h('li', {}, s.noScript),
+  );
+}
+
+let planRunsOpen = false;
+let planFilesOpen = false;
+
 function planBlock(plan: PlanView): HTMLElement {
   const section = (title: string, items: HTMLElement[]) =>
     items.length === 0
@@ -406,36 +466,20 @@ function planBlock(plan: PlanView): HTMLElement {
           h('ul', { class: 'files-list' }, ...items),
         );
   const sign = { create: '+', update: '~', conflict: '!' } as const;
+  const words = planWords(plan.kind);
+  const files = plan.write.length + plan.remove.length + plan.config.length;
   return h(
     'section',
     { class: 'plan' },
-    h(
-      'header',
-      {},
-      h('b', {}, s.planTitle),
-      h('span', { class: 'muted mono' }, `${plan.planHash.slice(0, 8)}…`),
-    ),
+    h('header', {}, h('b', {}, words.title)),
     plan.empty
       ? h('p', { class: 'pad' }, s.nothingToDo)
       : h(
           'div',
           { class: 'pad' },
           h('p', {}, h('b', {}, s.planFor), ' ', plan.targets.map((x) => toolLabel(x as ToolId)).join(', ')),
-          section(
-            s.planWrite,
-            plan.write.map((f) => h('li', { class: f.action }, `${sign[f.action]} ${f.path}`)),
-          ),
-          section(
-            s.planRemove,
-            plan.remove.map((f) => h('li', { class: f.conflict ? 'conflict' : 'remove' }, `- ${f.path}`)),
-          ),
-          section(
-            s.planConfig,
-            plan.config.map((c) => h('li', { class: 'update' }, `~ ${c.path} — ${c.changes}`)),
-          ),
-          h('h4', {}, s.planRuns),
-          runsList(plan.runs),
-          scanBlock(plan.scan),
+          planSentences(plan),
+          plan.kind === 'remove' ? null : scanBlock(plan.scan),
           plan.conflicts.length > 0
             ? h(
                 'div',
@@ -449,7 +493,45 @@ function planBlock(plan: PlanView): HTMLElement {
                 ),
               )
             : null,
-          h('p', { class: 'muted' }, s.noScript),
+          plan.runs.length > 0
+            ? h(
+                'details',
+                {
+                  open: planRunsOpen,
+                  ontoggle: (e: Event) => {
+                    planRunsOpen = (e.target as HTMLDetailsElement).open;
+                  },
+                },
+                h('summary', {}, `${s.whatRuns} (${plan.runs.length})`),
+                runsList(plan.runs),
+              )
+            : null,
+          files > 0
+            ? h(
+                'details',
+                {
+                  open: planFilesOpen,
+                  ontoggle: (e: Event) => {
+                    planFilesOpen = (e.target as HTMLDetailsElement).open;
+                  },
+                },
+                h('summary', {}, `${s.everyFile} (${files})`),
+                section(
+                  s.planWrite,
+                  plan.write.map((f) => h('li', { class: f.action }, `${sign[f.action]} ${f.path}`)),
+                ),
+                section(
+                  s.planRemove,
+                  plan.remove.map((f) =>
+                    h('li', { class: f.conflict ? 'conflict' : 'remove' }, `- ${f.path}`),
+                  ),
+                ),
+                section(
+                  s.planConfig,
+                  plan.config.map((c) => h('li', { class: 'update' }, `~ ${c.path} — ${c.changes}`)),
+                ),
+              )
+            : null,
         ),
     h(
       'footer',
@@ -463,7 +545,7 @@ function planBlock(plan: PlanView): HTMLElement {
             disabled: plan.scan.blocked || plan.conflicts.length > 0,
             onclick: () => vscode.postMessage({ type: 'apply', planHash: plan.planHash }),
           },
-          s.apply,
+          words.apply,
         ),
     ),
   );
@@ -499,6 +581,69 @@ function chooseToolsBlock(): HTMLElement {
         },
         s.continue,
       ),
+    ),
+  );
+}
+
+/** The packages of the pack that were unticked; the others are installed together. */
+const unticked = new Set<string>();
+
+function packBlock(pack: PackView, redraw: () => void): HTMLElement {
+  const refs = pack.items.filter((i) => !i.installed && !unticked.has(i.ref)).map((i) => i.ref);
+  return h(
+    'div',
+    {},
+    pack.description ? h('p', { class: 'lead' }, pack.description) : null,
+    h('p', { class: 'muted' }, s.packText),
+    h(
+      'ul',
+      { class: 'ticks' },
+      ...pack.items.map((item, i) =>
+        h(
+          'li',
+          {},
+          h('input', {
+            type: 'checkbox',
+            id: `tick-${i}`,
+            checked: refs.includes(item.ref),
+            disabled: item.installed,
+            onchange: () => {
+              if (!unticked.delete(item.ref)) unticked.add(item.ref);
+              redraw();
+              document.getElementById(`tick-${i}`)?.focus();
+            },
+          }),
+          h(
+            'label',
+            { for: `tick-${i}` },
+            h('b', {}, item.title ?? item.name),
+            h('span', { class: 'desc' }, item.description),
+            item.installed ? h('span', { class: 'note' }, `✓ ${s.installed}`) : null,
+          ),
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'actions' },
+      h(
+        'button',
+        {
+          class: 'btn accent',
+          disabled: refs.length === 0,
+          onclick: () => {
+            lastAction = 'install';
+            vscode.postMessage({ type: 'plan', action: 'install', refs });
+          },
+        },
+        `${s.continue} (${refs.length})`,
+      ),
+      pack.webUrl &&
+        h(
+          'button',
+          { class: 'btn', onclick: () => vscode.postMessage({ type: 'openWeb', url: pack.webUrl! }) },
+          `${s.seeOnAgenteca} ↗`,
+        ),
     ),
   );
 }
@@ -571,6 +716,7 @@ function renderPanel(state: PanelState): void {
     : null;
 
   let body: HTMLElement | null = null;
+  if (state.pack) body = packBlock(state.pack, () => renderPanel(state));
   if (pkg && panelTab === 'overview')
     body = h(
       'div',

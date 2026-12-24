@@ -4,7 +4,7 @@ import type { PanelManager } from './panel';
 import type { FromWebview, SidebarState } from './protocol';
 import type { AhubService } from './service';
 import { UserError } from './service';
-import { catalogCards, installedCards, updateCards, usages } from './view-model';
+import { catalogCards, installedCards, packCards, updateCards, usages } from './view-model';
 import { webviewHtml, webviewOptions } from './webview-host';
 
 /** Catalog, installed packages and updates, in one webview of the sidebar. */
@@ -18,6 +18,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     usages: [],
     loading: true,
     catalog: [],
+    packs: [],
     installed: [],
     updates: [],
     warnings: [],
@@ -76,10 +77,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       return e instanceof Error ? e.message : String(e);
     };
     let error: string | undefined;
-    const [installed, outdated, found] = await Promise.all([
+    const [installed, outdated, found, packs] = await Promise.all([
       this.service.installed().catch((e: unknown) => ((error ??= failure(e)), [])),
       this.service.outdated().catch((e: unknown) => ((error ??= failure(e)), [])),
       this.service.search(this.state.query).catch((e: unknown) => ((error ??= failure(e)), undefined)),
+      // Without the packs, the rest works: the search says when the catalog is unreachable.
+      this.service.packs().catch(() => []),
     ]);
     if (id !== this.loadId) return;
     this.installedData = installed;
@@ -93,6 +96,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       usage,
       loading: false,
       ...(error ? { error } : { error: undefined }),
+      packs: packCards(packs),
       installed: installedCards(installed, this.directory),
       updates: updateCards(outdated, this.directory),
       catalog: this.filtered(),
@@ -130,6 +134,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         await this.panels.open(m.ref, card?.title ?? card?.name ?? m.ref, card?.webUrl);
         return;
       }
+      case 'openPack':
+        await this.panels.openPack(m.ref, this.state.packs.find((p) => p.ref === m.ref)?.title ?? m.ref);
+        return;
       case 'act': {
         const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(
           (c) => c.ref === m.ref,

@@ -95,13 +95,17 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
         if (ref) await panels.open(ref, nameOf(target), undefined, 'remove');
       }),
     ),
-    // Links of the catalog site: vscode://agenteca.agenteca/open?package=<name>. The package is only
-    // shown; installing it still goes through its plan and the user's agreement.
+    // Links of the catalog site: vscode://agenteca.agenteca/open?package=<name>, or ?pack=<name>. The
+    // package or the pack is only shown; installing still goes through a plan and the user's agreement.
     vscode.window.registerUriHandler({
       handleUri: (uri) =>
         guard(async () => {
-          const name = new URLSearchParams(uri.query).get('package');
-          if (uri.path === '/open' && name && /^[A-Za-z0-9@/._-]{1,200}$/.test(name))
+          const query = new URLSearchParams(uri.query);
+          const name = query.get('package');
+          const pack = query.get('pack');
+          if (uri.path === '/open' && pack && /^[a-z0-9][a-z0-9-]{0,62}$/.test(pack))
+            await panels.openPack(`${pack}@agenteca`, pack);
+          else if (uri.path === '/open' && name && /^[A-Za-z0-9@/._-]{1,200}$/.test(name))
             await panels.open(name, name);
         }),
     }),

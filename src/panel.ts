@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { t } from './l10n';
 import type { FromWebview, PanelState, ToolId } from './protocol';
 import { type AhubService, type ChangeKind, UserError } from './service';
-import { packageView, packView, planView } from './view-model';
+import { doneMessage, installedAs, packageView, packView, planView } from './view-model';
 import { webviewHtml, webviewOptions } from './webview-host';
 
 const ALL = '*';
@@ -17,6 +17,8 @@ class PackagePanel {
   private kind: ChangeKind = 'add';
   private tools: ToolId[] | undefined;
   private overwrite: string[] = [];
+  /** What the project calls the package that is shown, whatever its catalog calls it. */
+  private identity: string | undefined;
   /** In a pack, the packages left ticked. */
   private chosen: string[] = [];
 
@@ -52,9 +54,10 @@ class PackagePanel {
         this.service.info(this.ref),
         this.service.installed().catch(() => []),
       ]);
-      const isInstalled = installed.some((p) => p.direct && p.name === info.name);
+      const there = installedAs(installed, info.identity, this.ref);
+      this.identity = there?.identity ?? info.identity;
       this.set({
-        pkg: packageView(info, this.ref, isInstalled, this.webUrl),
+        pkg: packageView(info, this.ref, there !== undefined, this.webUrl),
         busy: undefined,
         error: undefined,
       });
@@ -99,7 +102,18 @@ class PackagePanel {
 
   private packages(): string[] {
     if (this.ref.startsWith(PACK)) return this.chosen;
-    return this.ref === ALL ? [] : [this.ref];
+    if (this.ref === ALL) return [];
+    return [this.kind === 'add' ? this.ref : (this.identity ?? this.ref)];
+  }
+
+  /** Names of the packages of the plan; none when it is about all of them. */
+  private titles(): string[] {
+    if (this.ref === ALL) return [];
+    if (!this.ref.startsWith(PACK)) return [this.state.title];
+    return this.chosen.map((ref) => {
+      const item = this.state.pack?.items.find((i) => i.ref === ref);
+      return item?.title ?? item?.name ?? ref;
+    });
   }
 
   private async apply(planHash: string): Promise<void> {
@@ -108,10 +122,7 @@ class PackagePanel {
     try {
       const done = await this.service.apply(this.kind, this.packages(), planHash, this.tools, this.overwrite);
       this.overwrite = [];
-      const message = t('Agenteca: {0} file(s) written, {1} removed.', [
-        done.result?.written.length ?? 0,
-        done.result?.removed.length ?? 0,
-      ]);
+      const message = doneMessage(this.kind, this.titles());
       this.set({
         busy: undefined,
         plan: undefined,

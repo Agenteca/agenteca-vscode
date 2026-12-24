@@ -8,6 +8,8 @@ import type {
 import { describe, expect, it } from 'vitest';
 import {
   catalogCards,
+  doneMessage,
+  installedAs,
   installedCards,
   packageView,
   packCards,
@@ -80,6 +82,22 @@ describe('cards of the sidebar', () => {
     expect(installedCards(installed, catalog).map((c) => c.title)).toEqual(['Try things out', undefined]);
     const update = { identity: 'github.com/acme/demo', name: 'demo', outdated: true };
     expect(updateCards([update] as never, catalog)[0]!.title).toBe('Try things out');
+  });
+
+  it('knows an installed package by its source, not by its name', () => {
+    const entry = (name: string, source: string) => ({ name, source, registry: 'agenteca' });
+    const cards = catalogCards(
+      [
+        entry('acme-demo', 'Acme/demo#v1.0.0'),
+        entry('demo', 'other/demo'),
+        entry('here', './pkg'),
+        entry('url', 'https://github.com/acme/demo.git'),
+      ] as SearchResultData[],
+      installed,
+    );
+    expect(cards.map((c) => c.action)).toEqual(['installed', 'install', 'installed', 'installed']);
+    expect(installedAs(installed, 'github.com/acme/dep')).toBeUndefined();
+    expect(installedAs(installed, 'local:/abs/pkg', './pkg')?.name).toBe('local');
   });
 
   it('marks catalog packages already installed and keeps their web page', () => {
@@ -306,5 +324,16 @@ describe('uses of the catalog', () => {
     ]);
     expect(usageLabel('machine-learning')).toBe('Machine learning');
     expect(usages(Array.from({ length: 12 }, (_, i) => ({ tags: [`tag-${i}`] }))).length).toBe(8);
+  });
+});
+
+describe('message once a plan is applied', () => {
+  const next = 'Open a new conversation with your assistant to use it.';
+  it('says what is ready and what to do now', () => {
+    expect(doneMessage('add', ['Read PDF files'])).toBe(`“Read PDF files” is installed. ${next}`);
+    expect(doneMessage('add', ['a', 'b'])).toBe(`2 packages installed. ${next}`);
+    expect(doneMessage('update', ['demo'])).toBe(`“demo” is up to date. ${next}`);
+    expect(doneMessage('update', [])).toBe(`Everything is up to date. ${next}`);
+    expect(doneMessage('remove', ['demo'])).toBe('“demo” is removed.');
   });
 });

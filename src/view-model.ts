@@ -38,9 +38,27 @@ const installedRef = (p: InstalledPackageData) =>
 
 /** Identity ahub gives to a package once installed, from its source in a catalog. */
 export function catalogIdentity(source: string): string {
-  const bare = source.replace(/#.*$/, '');
-  return (/^[^/]*\.[^/]*\//.test(bare) ? bare : `github.com/${bare}`).toLowerCase();
+  const bare = source
+    .replace(/#.*$/, '')
+    .replace(/^https?:\/\//, '')
+    .replace(/\.git$/, '')
+    .toLowerCase();
+  if (/^(\.{0,2}\/|~|[a-z]:)/.test(bare)) return `local:${bare}`;
+  return /^[^/]*\.[^/]*\//.test(bare) ? bare : `github.com/${bare}`;
 }
+
+/**
+ * The installed package a page is about. Never by name alone: a catalog may call it otherwise
+ * (`finance-operations` for `operations`), and two of them may have the same name.
+ */
+export const installedAs = (
+  installed: InstalledPackageData[],
+  identity: string,
+  ref?: string,
+): InstalledPackageData | undefined =>
+  installed.find(
+    (p) => p.direct && (p.identity.toLowerCase() === identity.toLowerCase() || installedRef(p) === ref),
+  );
 
 const titled = (title: string | undefined): { title?: string } => (title ? { title } : {});
 
@@ -83,9 +101,8 @@ export function updateCards(packages: OutdatedPackageData[], catalog: SearchResu
 /** Version shown in the list: the name of a branch ("main") says nothing there. */
 const listedVersion = (version: string | undefined): string => (version && /\d/.test(version) ? version : '');
 
-/** Catalog results; a package already installed (same name) is marked as such. */
+/** Catalog results; a package already installed (same source) is marked as such. */
 export function catalogCards(results: SearchResultData[], installed: InstalledPackageData[]): Card[] {
-  const names = new Set(installed.filter((p) => p.direct).map((p) => p.name));
   return results.map((r) => ({
     ref: `${r.name}@${r.registry}`,
     name: r.name,
@@ -97,7 +114,7 @@ export function catalogCards(results: SearchResultData[], installed: InstalledPa
     ...(r.stars ? { stars: r.stars } : {}),
     ...(r.rating ? { rating: r.rating } : {}),
     ...(r.installs ? { installs: r.installs } : {}),
-    action: names.has(r.name) ? ('installed' as const) : ('install' as const),
+    action: installedAs(installed, catalogIdentity(r.source)) ? ('installed' as const) : ('install' as const),
   }));
 }
 
@@ -338,4 +355,19 @@ export function webviewStrings() {
     tools: t('Tools'),
     allTools: t('All tools'),
   };
+}
+
+/** What to tell once a plan is applied: what is ready, and what to do now. No title: all the packages. */
+export function doneMessage(kind: 'add' | 'update' | 'remove', titles: string[]): string {
+  const one = titles.length === 1 ? t('“{0}”', [titles[0]!]) : undefined;
+  if (kind === 'remove') return t('{0} is removed.', [one ?? '']);
+  const ready =
+    kind === 'update'
+      ? one
+        ? t('{0} is up to date.', [one])
+        : t('Everything is up to date.')
+      : one
+        ? t('{0} is installed.', [one])
+        : t('{0} packages installed.', [titles.length]);
+  return `${ready} ${t('Open a new conversation with your assistant to use it.')}`;
 }

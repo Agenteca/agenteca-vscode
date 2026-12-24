@@ -2,7 +2,7 @@
   "name": "agenteca",
   "displayName": "Agenteca",
   "description": "%description%",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "publisher": "agenteca",
   "license": "Apache-2.0",
   "homepage": "https://agenteca.org",
@@ -184,7 +184,7 @@
     "package": "npm run build && vsce package --no-dependencies"
   },
   "devDependencies": {
-    "@agenteca/cli": "^0.8.0",
+    "@agenteca/cli": "^0.8.1",
     "@agenteca/core": "^0.8.0",
     "@eslint/js": "^9.17.0",
     "@types/mocha": "^10.0.10",

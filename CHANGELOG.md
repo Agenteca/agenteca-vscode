@@ -5,6 +5,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-25
+
+### Fixed
+
+- A package opened from **Installed** or **Updates** has the same page as from the catalog, in the same tab: its clear name, its description and its link. It was opened in a second tab, under its technical name ("operations" for "Check client identity files (KYC)").
+- The tab of a package opened by a link of the catalog site carries its clear name.
+
 ## [0.6.4] - 2026-12-25
 
 ### Changed

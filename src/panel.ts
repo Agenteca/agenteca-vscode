@@ -18,7 +18,7 @@ class PackagePanel {
   private tools: ToolId[] | undefined;
   private overwrite: string[] = [];
   /** What the project calls the package that is shown, whatever its catalog calls it. */
-  private identity: string | undefined;
+  identity: string | undefined;
   /** In a pack, the packages left ticked. */
   private chosen: string[] = [];
 
@@ -56,7 +56,9 @@ class PackagePanel {
       ]);
       const there = installedAs(installed, info.identity, this.ref);
       this.identity = there?.identity ?? info.identity;
+      if (info.title) this.panel.title = info.title;
       this.set({
+        ...(info.title ? { title: info.title } : {}),
         pkg: packageView(info, this.ref, there !== undefined, this.webUrl),
         busy: undefined,
         error: undefined,
@@ -204,14 +206,19 @@ export class PanelManager {
     return view;
   }
 
-  /** Opens the panel of a package; with `action`, computes its plan at once. */
+  /**
+   * Opens the panel of a package; with `action`, computes its plan at once. `identity` is what the
+   * project calls it, when it is installed.
+   */
   async open(
     ref: string,
     name: string,
     webUrl?: string,
     action?: 'install' | 'update' | 'remove',
+    identity?: string,
   ): Promise<void> {
     const view = this.create(ref, name, webUrl);
+    if (identity) view.identity = identity;
     await view.load();
     if (action) await view.start(action);
   }

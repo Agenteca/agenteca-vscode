@@ -75,13 +75,20 @@ describe('cards of the sidebar', () => {
     ]);
   });
 
-  it('names the installed packages and their updates as the catalog does', () => {
+  it('names and opens the installed packages and their updates as the catalog does', () => {
     const catalog = [
-      { name: 'demo', title: 'Try things out', registry: 'agenteca', source: 'Acme/demo#v1.0.0' },
+      { name: 'acme-demo', title: 'Try things out', registry: 'agenteca', source: 'Acme/demo#v1.0.0' },
     ] as SearchResultData[];
-    expect(installedCards(installed, catalog).map((c) => c.title)).toEqual(['Try things out', undefined]);
+    expect(installedCards(installed, catalog).map((c) => [c.ref, c.title])).toEqual([
+      ['acme-demo@agenteca', 'Try things out'],
+      ['./pkg', undefined],
+    ]);
     const update = { identity: 'github.com/acme/demo', name: 'demo', outdated: true };
-    expect(updateCards([update] as never, catalog)[0]!.title).toBe('Try things out');
+    expect(updateCards([update] as never, catalog)[0]).toMatchObject({
+      ref: 'acme-demo@agenteca',
+      title: 'Try things out',
+    });
+    expect(updateCards([update] as never)[0]!.ref).toBe('github.com/acme/demo');
   });
 
   it('knows an installed package by its source, not by its name', () => {

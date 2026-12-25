@@ -62,20 +62,26 @@ export const installedAs = (
 
 const titled = (title: string | undefined): { title?: string } => (title ? { title } : {});
 
-/** The clear name the catalog gives to an installed package, by its identity. */
-function titlesOf(catalog: SearchResultData[]): (identity: string) => { title?: string } {
-  const known = new Map(catalog.map((r) => [catalogIdentity(r.source), r.title]));
-  return (identity) => titled(known.get(identity.toLowerCase()));
+/**
+ * What the catalog says of an installed package, by its identity: its clear name, and the reference
+ * under which its page is opened from the catalog, so that both lists lead to the same page.
+ */
+function entriesOf(catalog: SearchResultData[]): (identity: string) => { ref?: string; title?: string } {
+  const known = new Map(catalog.map((r) => [catalogIdentity(r.source), r]));
+  return (identity) => {
+    const entry = known.get(identity.toLowerCase());
+    return entry ? { ref: `${entry.name}@${entry.registry}`, ...titled(entry.title) } : {};
+  };
 }
 
 export function installedCards(packages: InstalledPackageData[], catalog: SearchResultData[] = []): Card[] {
-  const titleOf = titlesOf(catalog);
+  const entryOf = entriesOf(catalog);
   return packages
     .filter((p) => p.direct)
     .map((p) => ({
       ref: installedRef(p),
       name: p.name,
-      ...titleOf(p.identity),
+      ...entryOf(p.identity),
       description: t('{0} managed file(s)', [p.files.length + p.mergedFiles.length]),
       meta: p.resolvedTag ?? p.version ?? (p.commit ? p.commit.slice(0, 7) : ''),
       tools: asTools(p.targets),
@@ -84,13 +90,13 @@ export function installedCards(packages: InstalledPackageData[], catalog: Search
 }
 
 export function updateCards(packages: OutdatedPackageData[], catalog: SearchResultData[] = []): Card[] {
-  const titleOf = titlesOf(catalog);
+  const entryOf = entriesOf(catalog);
   return packages
     .filter((p) => p.outdated)
     .map((p) => ({
       ref: p.identity,
       name: p.name,
-      ...titleOf(p.identity),
+      ...entryOf(p.identity),
       description: t('Latest version: {0}', [p.latest]),
       meta: `${p.current} → ${p.wanted}`,
       tools: [],

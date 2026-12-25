@@ -4,7 +4,15 @@ import type { PanelManager } from './panel';
 import type { FromWebview, SidebarState } from './protocol';
 import type { AhubService } from './service';
 import { UserError } from './service';
-import { catalogCards, installedCards, packCards, updateCards, usages } from './view-model';
+import {
+  catalogCards,
+  catalogIdentity,
+  installedAs,
+  installedCards,
+  packCards,
+  updateCards,
+  usages,
+} from './view-model';
 import { webviewHtml, webviewOptions } from './webview-host';
 
 /** Catalog, installed packages and updates, in one webview of the sidebar. */
@@ -105,6 +113,22 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     this.post();
   }
 
+  /** Opens the page of a line of the lists; with `action`, computes its plan at once. */
+  private async open(ref: string, action?: 'install' | 'update' | 'remove'): Promise<void> {
+    const { catalog, installed, updates } = this.state;
+    const card = [...catalog, ...installed, ...updates].find((c) => c.ref === ref);
+    const entry = this.directory.find((r) => `${r.name}@${r.registry}` === ref);
+    // Known from here, a package can be removed even when its page cannot be read.
+    const there = installedAs(this.installedData, entry ? catalogIdentity(entry.source) : ref, ref);
+    await this.panels.open(
+      ref,
+      card?.title ?? card?.name ?? ref,
+      card?.webUrl ?? entry?.webUrl,
+      action,
+      there?.identity,
+    );
+  }
+
   private async receive(m: FromWebview): Promise<void> {
     switch (m.type) {
       case 'ready':
@@ -127,23 +151,15 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         this.state = { ...this.state, catalog: this.filtered() };
         this.post();
         return;
-      case 'open': {
-        const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(
-          (c) => c.ref === m.ref,
-        );
-        await this.panels.open(m.ref, card?.title ?? card?.name ?? m.ref, card?.webUrl);
+      case 'open':
+        await this.open(m.ref);
         return;
-      }
       case 'openPack':
         await this.panels.openPack(m.ref, this.state.packs.find((p) => p.ref === m.ref)?.title ?? m.ref);
         return;
-      case 'act': {
-        const card = [...this.state.catalog, ...this.state.installed, ...this.state.updates].find(
-          (c) => c.ref === m.ref,
-        );
-        await this.panels.open(m.ref, card?.title ?? card?.name ?? m.ref, card?.webUrl, m.action);
+      case 'act':
+        await this.open(m.ref, m.action);
         return;
-      }
       case 'updateAll':
         await this.panels.openUpdateAll();
         return;

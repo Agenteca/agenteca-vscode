@@ -10,6 +10,7 @@ import {
   catalogCards,
   doneMessage,
   installedAs,
+  catalogIdentity,
   installedCards,
   packageView,
   packCards,
@@ -89,6 +90,15 @@ describe('cards of the sidebar', () => {
       title: 'Try things out',
     });
     expect(updateCards([update] as never)[0]!.ref).toBe('github.com/acme/demo');
+  });
+
+  it('knows the package of a private repository, whatever its address says', () => {
+    for (const source of [
+      'git.example.com/acme/team/tools.git/skills/pdf#v1',
+      'https://git.example.com:8443/acme/team/tools.git/skills/pdf',
+      'ssh://git@git.example.com:7999/acme/team/tools.git/skills/pdf',
+    ])
+      expect(catalogIdentity(source)).toBe('git.example.com/acme/team/tools/skills/pdf');
   });
 
   it('knows an installed package by its source, not by its name', () => {

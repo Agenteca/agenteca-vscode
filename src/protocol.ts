@@ -105,7 +105,17 @@ export interface PackView {
   description?: string;
   /** Page of the pack on the catalog site. */
   webUrl?: string;
-  items: Array<{ ref: string; name: string; title?: string; description: string; installed: boolean }>;
+  items: Array<{
+    ref: string;
+    name: string;
+    title?: string;
+    description: string;
+    installed: boolean;
+    /** Ticked when the pack opens; the user changes it in the page. */
+    selected: boolean;
+    /** Something to have done, or a software to connect to, when the catalog says it. */
+    group?: 'task' | 'app';
+  }>;
 }
 
 export interface PlanView {

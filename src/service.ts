@@ -112,14 +112,23 @@ export class AhubService {
     };
   }
 
+  /** Packages chosen in a pack, `name@registry`, are asked to that pack: it says how to install them. */
+  private asked(packages: string[], pack: string | undefined): [string[], { only?: string[] }] {
+    return pack ? [[`pack:${pack}`], { only: packages.map((p) => p.split('@')[0]!) }] : [packages, {}];
+  }
+
   /** Computes the plan. Nothing is written. */
   async plan(
     kind: ChangeKind,
     packages: string[],
     tools?: Tool[],
     overwrite: string[] = [],
+    pack?: string,
   ): Promise<ChangeData> {
-    const env = await this.unwrap((c) => c.plan(kind, packages, this.options(kind, tools, overwrite)));
+    const [refs, only] = this.asked(packages, pack);
+    const env = await this.unwrap((c) =>
+      c.plan(kind, refs, { ...this.options(kind, tools, overwrite), ...only }),
+    );
     return this.data(env);
   }
 
@@ -133,9 +142,11 @@ export class AhubService {
     planHash: string,
     tools?: Tool[],
     overwrite: string[] = [],
+    pack?: string,
   ): Promise<ChangeData & { notices: string[] }> {
+    const [refs, only] = this.asked(packages, pack);
     const env = await this.unwrap((c) =>
-      c.apply(kind, packages, planHash, this.options(kind, tools, overwrite)),
+      c.apply(kind, refs, planHash, { ...this.options(kind, tools, overwrite), ...only }),
     );
     if (!env.ok)
       throw new UserError(

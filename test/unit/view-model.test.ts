@@ -210,15 +210,45 @@ describe('packs', () => {
     const view = packView(pack, installed);
     expect(view).toMatchObject({ description: 'Écrire mieux.', webUrl: pack.webUrl });
     expect(view.items).toEqual([
-      { ref: 'demo@agenteca', name: 'demo', description: 'A demo', installed: true },
+      { ref: 'demo@agenteca', name: 'demo', description: 'A demo', installed: true, selected: true },
       {
         ref: 'pdf@agenteca',
         name: 'pdf',
         title: 'Read PDF files',
         description: 'PDF',
         installed: false,
+        selected: true,
       },
     ]);
+  });
+
+  it('tells the tasks from the software, and ticks what the pack or the link says', () => {
+    const task = { kind: 'task', label: 'Read a contract', selected: true, connections: false } as const;
+    const app = {
+      kind: 'app',
+      label: 'Boards',
+      brand: 'Trello',
+      selected: false,
+      connections: true,
+    } as const;
+    const legal = {
+      ...pack,
+      offeredCount: 2,
+      packages: [{ ...pack.packages![1]!, choice: task }],
+      offered: [
+        { ...pack.packages![0]!, name: 'trello', source: 'x/trello', choice: app },
+        { ...pack.packages![0]!, name: 'gdpr', source: 'x/gdpr', choice: { ...task, selected: false } },
+      ],
+    };
+    expect(packCards([legal])[0]!.count).toBe(4);
+    const lines = (only?: string[]) =>
+      packView(legal, installed, only).items.map((i) => [i.ref, i.group, i.title, i.description, i.selected]);
+    expect(lines()).toEqual([
+      ['pdf@agenteca', 'task', 'Read a contract', 'Read PDF files', true],
+      ['gdpr@agenteca', 'task', 'Read a contract', 'gdpr', false],
+      ['trello@agenteca', 'app', 'Trello', 'Boards', false],
+    ]);
+    expect(lines(['trello']).map((l) => l[4])).toEqual([false, false, true]);
   });
 });
 

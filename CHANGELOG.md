@@ -5,6 +5,17 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- A pack shows what it can do for you, then the software it can connect to ("Which software do you use?"): what matters most is ticked, the rest is offered.
+- “Open in VS Code”, on the page of a pack of agenteca.org, opens that pack with what you ticked there.
+
+### Changed
+
+- What you take from a pack comes without the online services it would connect by itself: only the software you tick is connected (`ahub` 0.9.0).
+
 ## [0.6.8] - 2026-12-26
 
 ### Fixed

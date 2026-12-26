@@ -585,44 +585,63 @@ function chooseToolsBlock(): HTMLElement {
   );
 }
 
-/** The packages of the pack that were unticked; the others are installed together. */
-const unticked = new Set<string>();
+/** What the user changed in the pack; the other packages are as the pack ticks them. */
+const ticks = new Map<string, boolean>();
+/** What the pack ticked: when it changes (another link), the changes no longer count. */
+let proposed = '';
 
 function packBlock(pack: PackView, redraw: () => void): HTMLElement {
-  const refs = pack.items.filter((i) => !i.installed && !unticked.has(i.ref)).map((i) => i.ref);
+  const now = pack.items
+    .filter((i) => i.selected)
+    .map((i) => i.ref)
+    .join();
+  if (now !== proposed) ticks.clear();
+  proposed = now;
+  const refs = pack.items.filter((i) => !i.installed && (ticks.get(i.ref) ?? i.selected)).map((i) => i.ref);
+  const list = (items: PackView['items']) =>
+    h(
+      'ul',
+      { class: 'ticks' },
+      ...items.map((item) => {
+        const id = `tick-${pack.items.indexOf(item)}`;
+        return h(
+          'li',
+          {},
+          h('input', {
+            type: 'checkbox',
+            id,
+            checked: refs.includes(item.ref),
+            disabled: item.installed,
+            onchange: () => {
+              ticks.set(item.ref, !refs.includes(item.ref));
+              redraw();
+              document.getElementById(id)?.focus();
+            },
+          }),
+          h(
+            'label',
+            { for: id },
+            h('b', {}, item.title ?? item.name),
+            h('span', { class: 'desc' }, item.description),
+            item.installed ? h('span', { class: 'note' }, `✓ ${s.installed}`) : null,
+          ),
+        );
+      }),
+    );
+  // A pack that tells tasks from software shows them apart; any other is one list.
+  const apps = pack.items.filter((i) => i.group === 'app');
+  const tasks = pack.items.filter((i) => i.group !== 'app');
+  const apart = apps.length > 0;
   return h(
     'div',
     {},
     pack.description ? h('p', { class: 'lead' }, pack.description) : null,
     h('p', { class: 'muted' }, s.packText),
-    h(
-      'ul',
-      { class: 'ticks' },
-      ...pack.items.map((item, i) =>
-        h(
-          'li',
-          {},
-          h('input', {
-            type: 'checkbox',
-            id: `tick-${i}`,
-            checked: refs.includes(item.ref),
-            disabled: item.installed,
-            onchange: () => {
-              if (!unticked.delete(item.ref)) unticked.add(item.ref);
-              redraw();
-              document.getElementById(`tick-${i}`)?.focus();
-            },
-          }),
-          h(
-            'label',
-            { for: `tick-${i}` },
-            h('b', {}, item.title ?? item.name),
-            h('span', { class: 'desc' }, item.description),
-            item.installed ? h('span', { class: 'note' }, `✓ ${s.installed}`) : null,
-          ),
-        ),
-      ),
-    ),
+    apart && tasks.length > 0 ? h('h3', {}, s.packTasks) : null,
+    tasks.length > 0 ? list(tasks) : null,
+    apart ? h('h3', {}, s.packApps) : null,
+    apart ? h('p', { class: 'muted' }, s.packAppsText) : null,
+    apart ? list(apps) : null,
     h(
       'div',
       { class: 'actions' },

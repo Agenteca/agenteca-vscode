@@ -3,6 +3,7 @@ import type {
   InfoData,
   InstalledPackageData,
   OutdatedPackageData,
+  PackChoiceData,
   PackData,
   SearchResultData,
 } from '@agenteca/cli/client';
@@ -131,22 +132,42 @@ export function packCards(packs: PackData[]): PackCard[] {
     name: p.name,
     title: p.title,
     description: p.description ?? '',
-    count: p.count,
+    count: p.count + (p.offeredCount ?? 0),
   }));
 }
 
-/** The packages of a pack, those already installed marked as such. */
-export function packView(pack: PackData, installed: InstalledPackageData[]): PackView {
+/** How a pack names one of its packages: the task it does, or the software it connects to. */
+function choiceText(card: Card, choice: PackChoiceData): Partial<PackView['items'][number]> {
+  if (choice.kind === 'app')
+    return { group: 'app', title: choice.brand ?? card.title ?? card.name, description: choice.label ?? '' };
+  return choice.label
+    ? { group: 'task', title: choice.label, description: card.title ?? card.name }
+    : { group: 'task' };
+}
+
+/**
+ * The packages of a pack, those already installed marked as such: the tasks, then the software.
+ * `only`: names of those to tick, in place of what the pack ticks by itself.
+ */
+export function packView(pack: PackData, installed: InstalledPackageData[], only?: string[]): PackView {
+  const all = [...(pack.packages ?? []), ...(pack.offered ?? [])];
+  const isApp = (r: SearchResultData) => r.choice?.kind === 'app';
+  const results = [...all.filter((r) => !isApp(r)), ...all.filter(isApp)];
   return {
     ...(pack.description ? { description: pack.description } : {}),
     ...(pack.webUrl ? { webUrl: pack.webUrl } : {}),
-    items: catalogCards(pack.packages ?? [], installed).map((c) => ({
-      ref: c.ref,
-      name: c.name,
-      ...titled(c.title),
-      description: c.description,
-      installed: c.action === 'installed',
-    })),
+    items: catalogCards(results, installed).map((c, i) => {
+      const choice = results[i]!.choice;
+      return {
+        ref: c.ref,
+        name: c.name,
+        ...titled(c.title),
+        description: c.description,
+        ...(choice ? choiceText(c, choice) : {}),
+        installed: c.action === 'installed',
+        selected: only ? only.includes(c.name) : (choice?.selected ?? true),
+      };
+    }),
   };
 }
 
@@ -294,7 +315,10 @@ export function webviewStrings() {
     explore: t('Explore'),
     packsTab: t('Packs'),
     noPack: t('No pack in your catalogs.'),
-    packText: t('Untick what you do not want, then continue.'),
+    packText: t('Choose what you want, then continue.'),
+    packTasks: t('What do you want to do?'),
+    packApps: t('Which software do you use?'),
+    packAppsText: t('Tick only what you already have: you will sign in with your own account.'),
     packSize: t('{0} package|{0} packages'),
     installedTab: t('Installed'),
     updatesTab: t('Updates'),

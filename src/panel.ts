@@ -21,6 +21,8 @@ class PackagePanel {
   identity: string | undefined;
   /** In a pack, the packages left ticked. */
   private chosen: string[] = [];
+  /** In a pack opened by a link, the names of the packages it ticks. */
+  only: string[] | undefined;
 
   constructor(
     readonly panel: vscode.WebviewPanel,
@@ -77,7 +79,12 @@ class PackagePanel {
       ]);
       if (!pack) return;
       this.panel.title = pack.title;
-      this.set({ title: pack.title, pack: packView(pack, installed), busy: undefined, error: undefined });
+      this.set({
+        title: pack.title,
+        pack: packView(pack, installed, this.only),
+        busy: undefined,
+        error: undefined,
+      });
     } catch (e) {
       this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
     }
@@ -95,13 +102,24 @@ class PackagePanel {
       chooseTools: undefined,
     });
     try {
-      const plan = await this.service.plan(this.kind, this.packages(), this.tools, this.overwrite);
+      const plan = await this.service.plan(
+        this.kind,
+        this.packages(),
+        this.tools,
+        this.overwrite,
+        this.pack(),
+      );
       this.set({ busy: undefined, plan: planView(this.kind, plan) });
     } catch (e) {
       if (e instanceof UserError && e.code === 'NO_TARGET')
         this.set({ busy: undefined, chooseTools: true, plan: undefined });
       else this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
     }
+  }
+
+  /** The pack that says how its packages are installed, when its catalog tells it. */
+  private pack(): string | undefined {
+    return this.state.pack?.items.some((i) => i.group) ? this.ref.slice(PACK.length) : undefined;
   }
 
   private packages(): string[] {
@@ -124,7 +142,14 @@ class PackagePanel {
     if (!this.state.plan || this.state.plan.planHash !== planHash || this.state.plan.scan.blocked) return;
     this.set({ busy: t('Agenteca: {0}…', [this.state.title]) });
     try {
-      const done = await this.service.apply(this.kind, this.packages(), planHash, this.tools, this.overwrite);
+      const done = await this.service.apply(
+        this.kind,
+        this.packages(),
+        planHash,
+        this.tools,
+        this.overwrite,
+        this.pack(),
+      );
       this.overwrite = [];
       const message = doneMessage(this.kind, this.titles());
       this.set({
@@ -223,9 +248,11 @@ export class PanelManager {
     if (action) await view.start(action);
   }
 
-  /** Opens a pack, `name@registry`: its packages, to install together. */
-  async openPack(ref: string, title: string): Promise<void> {
-    await this.create(`${PACK}${ref}`, title, undefined).load();
+  /** Opens a pack, `name@registry`: its packages, to install together. `only`: those a link ticks. */
+  async openPack(ref: string, title: string, only?: string[]): Promise<void> {
+    const view = this.create(`${PACK}${ref}`, title, undefined);
+    if (only) view.only = only;
+    await view.load();
   }
 
   async openUpdateAll(): Promise<void> {

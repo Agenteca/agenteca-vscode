@@ -289,6 +289,15 @@ describe('package panel', () => {
       configFiles: [{ path: '.mcp.json', action: 'update', changes: ['+ tracker'] }],
       executables: [
         { kind: 'mcp', name: 'tracker', target: 'claude', detail: 'stdio', command: 'npx -y @acme/tracker' },
+        // Of another package of the project: this plan does not touch it.
+        {
+          kind: 'mcp',
+          name: 'slack',
+          target: 'claude',
+          detail: 'http',
+          command: 'https://mcp.slack.com/mcp',
+          alreadyInstalled: true,
+        },
       ],
       scan: { blocked: false, summary: { critical: 0, warning: 0, info: 0 }, findings: [] },
       conflicts: [

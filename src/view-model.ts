@@ -204,10 +204,13 @@ export function packageView(info: InfoData, ref: string, installed: boolean, web
   };
 }
 
-/** What the plan starts or connects to: once each, without the servers left with no address. */
+/**
+ * What the plan starts or connects to that was not already there: once each, without the servers left
+ * with no address.
+ */
 function planRuns(plan: ChangeData): PlanView['runs'] {
   const runs = plan.executables
-    .filter((e) => e.command)
+    .filter((e) => !e.alreadyInstalled && e.command)
     .map((e) => ({
       kind: e.kind === 'hook' ? ('hook' as const) : ('mcp' as const),
       name: e.name,

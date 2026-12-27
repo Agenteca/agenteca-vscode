@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-27
+
 ### Fixed
 
 - Two packages with a skill, a command or an agent of the same name install together: the second one gets another name (`setup` becomes `kit-setup`), said before you install. Until now, `ahub` refused them, so that some packs could not be installed with everything they offer.

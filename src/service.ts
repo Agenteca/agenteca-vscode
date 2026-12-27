@@ -38,6 +38,19 @@ export class UserError extends Error {
 
 export type ChangeKind = 'add' | 'update' | 'remove';
 
+/** Why the private spaces of the user could not be read. */
+function unreadSpaces(env: Envelope<unknown>): string[] {
+  return env.warnings.flatMap((w) =>
+    w.code === 'SIGN_IN_EXPIRED'
+      ? [t('Your sign-in is no longer valid: sign in again to use your private space.')]
+      : w.code === 'SPACE_NOT_READ'
+        ? [t('Your private space cannot be reached: {0}', [w.message])]
+        : [],
+  );
+}
+
+/** Held by a private space of the user: not updated, or not for one more tool. */
+const HELD = new Set(['UPDATE_NOT_ACCEPTED', 'TARGET_NOT_ACCEPTED']);
 /** Remarks of ahub on the plan itself, to read before agreeing to it. */
 const NOTES = new Set(['RENAMED_NOTICE']);
 
@@ -86,8 +99,10 @@ export class AhubService {
   async outdated() {
     return this.data(await this.unwrap((c) => c.outdated())).packages;
   }
+  /** `unread`: why a private space of the user could not be read. */
   async search(query: string) {
-    return this.data(await this.unwrap((c) => c.search(query), false));
+    const env = await this.unwrap((c) => c.search(query), false);
+    return { ...this.data(env), unread: unreadSpaces(env) };
   }
   /** The packs of the catalogs: ready-made sets of packages for a job. */
   async packs() {
@@ -127,13 +142,13 @@ export class AhubService {
     tools?: Tool[],
     overwrite: string[] = [],
     pack?: string,
-  ): Promise<ChangeData & { notes: string[] }> {
+  ): Promise<ChangeData & { held: string[]; notes: string[] }> {
     const [refs, only] = this.asked(packages, pack);
     const env = await this.unwrap((c) =>
       c.plan(kind, refs, { ...this.options(kind, tools, overwrite), ...only }),
     );
-    const notes = env.warnings.filter((w) => NOTES.has(w.code)).map((w) => w.message);
-    return { ...this.data(env), notes };
+    const said = (codes: Set<string>) => env.warnings.filter((w) => codes.has(w.code)).map((w) => w.message);
+    return { ...this.data(env), held: said(HELD), notes: said(NOTES) };
   }
 
   /**
@@ -160,6 +175,24 @@ export class AhubService {
       );
     const notices = env.warnings.filter((w) => w.code === 'INSTALL_COUNT_NOTICE').map((w) => w.message);
     return { ...env.data!, notices };
+  }
+
+  /** The account and its private spaces. Without `ask`, only the servers where there was one are asked. */
+  async spaces(ask = false) {
+    const env = await this.unwrap((c) => c.spaces({ known: !ask }), false);
+    return { ...this.data(env), unread: unreadSpaces(env) };
+  }
+  /** A code to enter on GitHub; `finishLogin` then waits for the agreement of the user. */
+  async beginLogin() {
+    const { code } = this.data(await this.unwrap((c) => c.beginLogin(), false));
+    if (!code) throw new UserError(t('Unknown error'), 'INTERNAL');
+    return code;
+  }
+  async finishLogin(signal: AbortSignal) {
+    return this.data(await this.unwrap((c) => c.finishLogin({ signal }), false));
+  }
+  async logout(registry?: string) {
+    return this.data(await this.unwrap((c) => c.logout(registry ? { registry } : {}), false));
   }
 
   /** Turns the anonymous install counts of ahub on or off. */

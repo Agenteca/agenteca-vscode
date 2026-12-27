@@ -99,6 +99,12 @@
         "title": "%command.remove%",
         "category": "Agenteca",
         "icon": "$(trash)"
+      },
+      {
+        "command": "agenteca.account",
+        "title": "%command.account%",
+        "category": "Agenteca",
+        "icon": "$(account)"
       }
     ],
     "menus": {
@@ -117,6 +123,11 @@
           "command": "agenteca.updateAll",
           "when": "view == agenteca.sidebar",
           "group": "navigation@3"
+        },
+        {
+          "command": "agenteca.account",
+          "when": "view == agenteca.sidebar",
+          "group": "navigation@8"
         },
         {
           "command": "agenteca.refresh",

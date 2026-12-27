@@ -5,6 +5,11 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Added
+
+- The private space of your company: “Sign in”, at the top of the Agenteca view, shows a code to enter on GitHub. The packages that the space shows you then appear first in the list, and install like the others. A link of the space opens them in VS Code, and asks you to sign in when needed.
+- When a private space limits what you can install from the public catalog, the view shows only what the space has accepted, and says why another package cannot be installed.
+
 ## [0.8.1] - 2026-12-27
 
 ### Fixed

@@ -39,6 +39,8 @@ export interface Card {
   rating?: { average: number; count: number };
   /** Installs reported to an Agenteca catalog (only when there are some). */
   installs?: number;
+  /** Name of the private space it comes from. */
+  space?: string;
   action: 'install' | 'installed' | 'update' | 'remove';
 }
 
@@ -75,6 +77,10 @@ export interface SidebarState {
   updates: Card[];
   /** Registries that could not be read, as short messages. */
   warnings: string[];
+  /** What the private spaces of the user let them install from the public catalog. */
+  limits: string[];
+  /** Who is signed in to the official catalog; nothing when nobody is. */
+  login?: string;
 }
 
 export interface PackageView {
@@ -88,6 +94,10 @@ export interface PackageView {
   source: string;
   commit?: string;
   webUrl?: string;
+  /** Name of the private space it comes from. */
+  space?: string;
+  /** Why a private space of the user does not let them install it. */
+  refused?: string;
   installed: boolean;
   contents: Array<{ label: string; items: string[] }>;
   runs: Array<{ kind: 'hook' | 'mcp'; name: string; detail: string }>;
@@ -133,13 +143,31 @@ export interface PlanView {
     findings: Array<{ severity: string; where: string; message: string }>;
   };
   conflicts: string[];
+  /** What a private space of the user holds back: not updated, or not for one more tool. */
+  held: string[];
   /** What else to know before agreeing, such as the names that change. */
   notes: string[];
   empty: boolean;
 }
 
+/** Who is signed in, and what their private spaces let them do. */
+export interface AccountView {
+  /** `registry`: what to sign out of. `where`: the server, when it is not the official one. */
+  accounts: Array<{ login: string; registry?: string; where?: string }>;
+  /** Signed in to the official catalog, or to what replaces it. */
+  signedIn: boolean;
+  /** Why the spaces could not be read. */
+  problem?: string;
+  spaces: Array<{ name: string; role: string; rule: string; webUrl?: string }>;
+  /** What the user enters on GitHub to sign in, while the panel waits for it. */
+  code?: { text: string; url: string };
+}
+
 export interface PanelState {
   title: string;
+  account?: AccountView;
+  /** What is asked for is in a private space, and nobody is signed in. */
+  signIn?: boolean;
   pkg?: PackageView;
   pack?: PackView;
   plan?: PlanView;
@@ -164,6 +192,13 @@ export type FromWebview =
   /** `refs`: the packages left ticked in a pack. */
   | { type: 'plan'; action: 'install' | 'update' | 'remove'; tools?: ToolId[]; refs?: string[] }
   | { type: 'apply'; planHash: string }
+  /** The account and its private spaces, in a panel. */
+  | { type: 'account' }
+  | { type: 'signIn' }
+  | { type: 'cancelSignIn' }
+  | { type: 'openGitHub' }
+  | { type: 'signOut'; registry?: string }
+  | { type: 'readSpaces' }
   | { type: 'overwrite' }
   | { type: 'cancel' };
 

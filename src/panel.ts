@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { AccountPanel } from './account';
 import { t } from './l10n';
 import type { FromWebview, PanelState, ToolId } from './protocol';
 import { type AhubService, type ChangeKind, UserError } from './service';
@@ -31,6 +32,7 @@ class PackagePanel {
     private readonly webUrl: string | undefined,
     private readonly service: AhubService,
     private readonly onChanged: () => void,
+    private readonly signIn: () => Promise<void>,
   ) {
     this.state = { title };
     panel.webview.onDidReceiveMessage((m: FromWebview) => void this.receive(m));
@@ -58,16 +60,37 @@ class PackagePanel {
       ]);
       const there = installedAs(installed, info.identity, this.ref);
       this.identity = there?.identity ?? info.identity;
-      if (info.title) this.panel.title = info.title;
+      // Opened by a link, it is only known by its reference in a catalog.
+      const title = info.title ?? (/^(space:|[^/]+@)/.test(this.state.title) ? info.name : undefined);
+      if (title) this.panel.title = title;
       this.set({
-        ...(info.title ? { title: info.title } : {}),
+        ...(title ? { title } : {}),
         pkg: packageView(info, this.ref, there !== undefined, this.webUrl),
         busy: undefined,
         error: undefined,
+        signIn: undefined,
       });
     } catch (e) {
-      this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
+      this.fail(e);
     }
+  }
+
+  private fail(e: unknown): void {
+    const signIn = e instanceof UserError && e.code === 'AUTH_REQUIRED';
+    this.set({
+      busy: undefined,
+      error: signIn
+        ? t('This comes from a private space: sign in with an account that is in this space.')
+        : e instanceof Error
+          ? e.message
+          : String(e),
+      signIn: signIn || undefined,
+    });
+  }
+
+  /** Someone signed in or out: what this panel may show, or install, is no longer the same. */
+  async accountChanged(): Promise<void> {
+    if (this.ref !== ALL && !this.state.plan && !this.state.busy) await this.load();
   }
 
   private async loadPack(): Promise<void> {
@@ -113,7 +136,7 @@ class PackagePanel {
     } catch (e) {
       if (e instanceof UserError && e.code === 'NO_TARGET')
         this.set({ busy: undefined, chooseTools: true, plan: undefined });
-      else this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
+      else this.fail(e);
     }
   }
 
@@ -168,7 +191,7 @@ class PackagePanel {
       }
       this.onChanged();
     } catch (e) {
-      this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
+      this.fail(e);
     }
   }
 
@@ -191,6 +214,9 @@ class PackagePanel {
         this.overwrite = this.state.plan?.conflicts ?? [];
         await this.start(this.kind === 'add' ? 'install' : this.kind);
         return;
+      case 'signIn':
+        await this.signIn();
+        return;
       case 'cancel':
         this.overwrite = [];
         this.set({ plan: undefined, chooseTools: undefined, error: undefined });
@@ -206,6 +232,7 @@ class PackagePanel {
 
 export class PanelManager {
   private readonly panels = new Map<string, PackagePanel>();
+  private account: AccountPanel | undefined;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -213,19 +240,26 @@ export class PanelManager {
     private readonly onChanged: () => void,
   ) {}
 
-  private create(ref: string, title: string, webUrl: string | undefined): PackagePanel {
-    const existing = this.panels.get(ref);
-    if (existing) {
-      existing.panel.reveal();
-      return existing;
-    }
+  private window(title: string): vscode.WebviewPanel {
     const panel = vscode.window.createWebviewPanel('agenteca.package', title, vscode.ViewColumn.Active, {
       ...webviewOptions(this.extensionUri),
       retainContextWhenHidden: true,
     });
     panel.iconPath = vscode.Uri.joinPath(this.extensionUri, 'media', 'icon.png');
     panel.webview.html = webviewHtml(panel.webview, this.extensionUri, 'panel');
-    const view = new PackagePanel(panel, ref, title, webUrl, this.service, this.onChanged);
+    return panel;
+  }
+
+  private create(ref: string, title: string, webUrl: string | undefined): PackagePanel {
+    const existing = this.panels.get(ref);
+    if (existing) {
+      existing.panel.reveal();
+      return existing;
+    }
+    const panel = this.window(title);
+    const view = new PackagePanel(panel, ref, title, webUrl, this.service, this.onChanged, () =>
+      this.openAccount(true),
+    );
     this.panels.set(ref, view);
     panel.onDidDispose(() => this.panels.delete(ref));
     return view;
@@ -253,6 +287,20 @@ export class PanelManager {
     const view = this.create(`${PACK}${ref}`, title, undefined);
     if (only) view.only = only;
     await view.load();
+  }
+
+  /** The account and its private spaces; with `signIn`, shows at once the code to enter on GitHub. */
+  async openAccount(signIn = false): Promise<void> {
+    if (this.account) this.account.panel.reveal();
+    else {
+      const account = new AccountPanel(this.window(t('Account')), this.service, () => {
+        this.onChanged();
+        for (const view of this.panels.values()) void view.accountChanged();
+      });
+      account.panel.onDidDispose(() => (this.account = undefined));
+      this.account = account;
+    }
+    await (signIn ? this.account.signIn() : this.account.load());
   }
 
   async openUpdateAll(): Promise<void> {

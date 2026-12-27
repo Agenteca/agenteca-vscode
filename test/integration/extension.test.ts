@@ -16,7 +16,16 @@ suite('extension Agenteca', () => {
 
   test('declares its commands and its views', async () => {
     const commands = await vscode.commands.getCommands(true);
-    for (const c of ['refresh', 'search', 'install', 'showPackage', 'update', 'updateAll', 'remove']) {
+    for (const c of [
+      'refresh',
+      'search',
+      'install',
+      'showPackage',
+      'update',
+      'updateAll',
+      'remove',
+      'account',
+    ]) {
       assert.ok(commands.includes(`agenteca.${c}`), `command agenteca.${c} missing`);
     }
     const manifest = vscode.extensions.getExtension('agenteca.agenteca')!.packageJSON;

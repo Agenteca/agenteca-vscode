@@ -88,6 +88,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
         if (ref) await panels.open(ref, nameOf(target), undefined, 'update');
       }),
     ),
+    vscode.commands.registerCommand('agenteca.account', () => guard(() => panels.openAccount())),
     vscode.commands.registerCommand('agenteca.updateAll', () => guard(() => panels.openUpdateAll())),
     vscode.commands.registerCommand('agenteca.remove', (target?: Target) =>
       guard(async () => {
@@ -105,7 +106,12 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
           const pack = query.get('pack');
           if (uri.path === '/open' && pack && /^[a-z0-9][a-z0-9-]{0,62}$/.test(pack))
             await panels.openPack(`${pack}@agenteca`, pack, namesOf(query.get('only')));
-          else if (uri.path === '/open' && name && /^[A-Za-z0-9@/._-]{1,200}$/.test(name))
+          else if (
+            uri.path === '/open' &&
+            name &&
+            // A package, or one of a private space: `space:acme-1a2b3c4d/12`.
+            /^(?:[A-Za-z0-9@/._-]{1,200}|space:[a-z0-9][a-z0-9-]{0,62}\/\d{1,10})$/.test(name)
+          )
             await panels.open(name, name);
         }),
     }),

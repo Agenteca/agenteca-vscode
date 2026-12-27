@@ -8,7 +8,9 @@ import {
   catalogCards,
   catalogIdentity,
   installedAs,
+  catalogRef,
   installedCards,
+  limitLines,
   packCards,
   updateCards,
   usages,
@@ -30,6 +32,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     installed: [],
     updates: [],
     warnings: [],
+    limits: [],
   };
   private results: SearchResultData[] = [];
   /** The whole catalog, read at the start: the names of the installed packages come from it. */
@@ -86,7 +89,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     };
     let error: string | undefined;
     const { query } = this.state;
-    const [installed, outdated, found, packs, whole] = await Promise.all([
+    const [installed, outdated, found, packs, whole, account] = await Promise.all([
       this.service.installed().catch((e: unknown) => ((error ??= failure(e)), [])),
       this.service.outdated().catch((e: unknown) => ((error ??= failure(e)), [])),
       this.service.search(query).catch((e: unknown) => ((error ??= failure(e)), undefined)),
@@ -94,6 +97,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       this.service.packs().catch(() => []),
       // A search typed before the first list came: the installed ones need it for their clear names.
       query && this.directory.length === 0 ? this.service.search('').catch(() => undefined) : undefined,
+      // Who is signed in: read on this computer, and only sent where there is a private space.
+      this.service.spaces().catch(() => undefined),
     ]);
     if (id !== this.loadId) return;
     this.installedData = installed;
@@ -111,7 +116,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       installed: installedCards(installed, this.directory),
       updates: updateCards(outdated, this.directory),
       catalog: this.filtered(),
-      warnings: found?.failures.map((f) => `${f.registry}: ${f.message}`) ?? [],
+      warnings: [
+        ...(found?.unread ?? []),
+        ...(found?.failures.map((f) => `${f.registry}: ${f.message}`) ?? []),
+      ],
+      limits: limitLines(found?.limits, found?.hidden),
+      login: account?.accounts.find((a) => a.registry === 'agenteca')?.login,
     };
     this.post();
   }
@@ -120,7 +130,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   private async open(ref: string, action?: 'install' | 'update' | 'remove'): Promise<void> {
     const { catalog, installed, updates } = this.state;
     const card = [...catalog, ...installed, ...updates].find((c) => c.ref === ref);
-    const entry = this.directory.find((r) => `${r.name}@${r.registry}` === ref);
+    const entry = this.directory.find((r) => catalogRef(r) === ref);
     // Known from here, a package can be removed even when its page cannot be read.
     const there = installedAs(this.installedData, entry ? catalogIdentity(entry.source) : ref, ref);
     await this.panels.open(
@@ -162,6 +172,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         return;
       case 'act':
         await this.open(m.ref, m.action);
+        return;
+      case 'account':
+        await this.panels.openAccount();
+        return;
+      case 'signIn':
+        await this.panels.openAccount(true);
         return;
       case 'updateAll':
         await this.panels.openUpdateAll();

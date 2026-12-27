@@ -55,7 +55,7 @@ export function updateNodes(packages: OutdatedPackageData[]): PackageNode[] {
 export function catalogNodes(results: SearchResultData[]): PackageNode[] {
   return results.map((r) => ({
     kind: 'catalog' as const,
-    ref: `${r.name}@${r.registry}`,
+    ref: r.reference ?? `${r.name}@${r.registry}`,
     label: r.name,
     description: [r.version, r.tools?.join(', ')].filter(Boolean).join(' · '),
     tooltip: [

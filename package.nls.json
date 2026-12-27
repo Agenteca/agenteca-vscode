@@ -8,6 +8,7 @@
   "command.update": "Update",
   "command.updateAll": "Update All",
   "command.remove": "Remove",
+  "command.account": "Account and Private Spaces",
   "config.ahubPath": "Path of an `ahub` command to use instead of the one included in the extension (for example a newer version installed with `npm install -g @agenteca/cli`). Leave empty to use the included one.",
   "config.tools": "Target tools at installation. Empty: those declared in `apm.yml`, otherwise those detected in the project."
 }

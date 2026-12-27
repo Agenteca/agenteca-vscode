@@ -6,9 +6,12 @@ import type {
   PackChoiceData,
   PackData,
   SearchResultData,
+  SpaceData,
+  SpaceLimitData,
+  SpacesData,
 } from '@agenteca/cli/client';
 import { hasChanges } from './model';
-import type { Card, PackageView, PackCard, PackView, PlanView, ToolId, Usage } from './protocol';
+import type { AccountView, Card, PackageView, PackCard, PackView, PlanView, ToolId, Usage } from './protocol';
 import { t } from './l10n';
 
 /** Pure logic of the webviews, with no dependency on the VS Code API: testable as is. */
@@ -37,8 +40,14 @@ const asTools = (list: string[] | undefined): ToolId[] =>
 const installedRef = (p: InstalledPackageData) =>
   p.source === 'local' ? p.identity.replace(/^local:/, '') : p.identity;
 
+/** What `ahub` takes to install a result of a search. */
+export const catalogRef = (r: Pick<SearchResultData, 'name' | 'registry' | 'reference'>): string =>
+  r.reference ?? `${r.name}@${r.registry}`;
+
 /** Identity ahub gives to a package once installed, from its source in a catalog. */
 export function catalogIdentity(source: string): string {
+  // A package of a private space: its source is already its identity.
+  if (source.startsWith('space:')) return source.toLowerCase();
   const bare = source
     .replace(/#.*$/, '')
     .replace(/^(https?|ssh):\/\/([^/@]*@)?/, '')
@@ -74,7 +83,7 @@ function entriesOf(catalog: SearchResultData[]): (identity: string) => { ref?: s
   const known = new Map(catalog.map((r) => [catalogIdentity(r.source), r]));
   return (identity) => {
     const entry = known.get(identity.toLowerCase());
-    return entry ? { ref: `${entry.name}@${entry.registry}`, ...titled(entry.title) } : {};
+    return entry ? { ref: catalogRef(entry), ...titled(entry.title) } : {};
   };
 }
 
@@ -114,7 +123,7 @@ const listedVersion = (version: string | undefined): string => (version && /\d/.
 /** Catalog results; a package already installed (same source) is marked as such. */
 export function catalogCards(results: SearchResultData[], installed: InstalledPackageData[]): Card[] {
   return results.map((r) => ({
-    ref: `${r.name}@${r.registry}`,
+    ref: catalogRef(r),
     name: r.name,
     ...titled(r.title),
     description: r.description ?? t('No description.'),
@@ -124,8 +133,63 @@ export function catalogCards(results: SearchResultData[], installed: InstalledPa
     ...(r.stars ? { stars: r.stars } : {}),
     ...(r.rating ? { rating: r.rating } : {}),
     ...(r.installs ? { installs: r.installs } : {}),
+    ...(r.space ? { space: r.space.name } : {}),
     action: installedAs(installed, catalogIdentity(r.source)) ? ('installed' as const) : ('install' as const),
   }));
+}
+
+/** What the private spaces of the user let them install, and how many results are left out for that. */
+export function limitLines(limits: SpaceLimitData[] = [], hidden = 0): string[] {
+  const count = hidden > 0 ? ` ${t('Packages not shown: {0}.', [hidden])}` : '';
+  return limits.map((l, i) =>
+    l.rule === 'nothing'
+      ? t('Your private space “{0}” only lets you install its own packages.', [l.name])
+      : t('Your private space “{0}” only lets you install the packages it has accepted.', [l.name]) +
+        (i === 0 ? count : ''),
+  );
+}
+
+const refusedText = (l: SpaceLimitData): string =>
+  l.rule === 'nothing'
+    ? t('Your private space “{0}” only lets you install its own packages: you cannot install this one.', [
+        l.name,
+      ])
+    : t(
+        'Your private space “{0}” has not accepted this package: you cannot install it. An administrator of the space can accept it.',
+        [l.name],
+      );
+
+const ruleText = (rule: SpaceData['publicCatalog']): string =>
+  rule === 'everything'
+    ? t('You can also install everything in the public catalog.')
+    : rule === 'accepted'
+      ? t('From the public catalog, you can install what the space has accepted.')
+      : t('You can only install the packages of the space.');
+
+/** The account of the user: the official server first, then the others with their address. */
+export function accountView({
+  accounts,
+  spaces,
+  unread = [],
+}: SpacesData & { unread?: string[] }): AccountView {
+  const official = (a: SpacesData['accounts'][number]) => a.registry === 'agenteca';
+  return {
+    signedIn: accounts.some(official),
+    ...(unread.length > 0 ? { problem: unread.join(' ') } : {}),
+    accounts: [...accounts]
+      .sort((a, b) => Number(official(b)) - Number(official(a)))
+      .map((a) => ({
+        login: a.login,
+        ...(a.registry ? { registry: a.registry } : {}),
+        ...(official(a) ? {} : { where: a.url.replace(/^https?:\/\//, '') }),
+      })),
+    spaces: spaces.map((s) => ({
+      name: s.name,
+      role: s.role === 'admin' ? t('Administrator') : t('Member'),
+      rule: ruleText(s.publicCatalog),
+      ...(s.webUrl ? { webUrl: s.webUrl } : {}),
+    })),
+  };
 }
 
 /** The packs of the catalogs, as lines of the list. */
@@ -205,6 +269,8 @@ export function packageView(info: InfoData, ref: string, installed: boolean, web
     source: info.dep,
     ...(info.commit ? { commit: info.commit } : {}),
     ...((webUrl ?? info.webUrl) ? { webUrl: (webUrl ?? info.webUrl)! } : {}),
+    ...(info.space ? { space: info.space.name } : {}),
+    ...(info.refused ? { refused: refusedText(info.refused) } : {}),
     installed,
     contents,
     runs: [
@@ -243,7 +309,10 @@ function planRuns(plan: ChangeData): PlanView['runs'] {
   return [...new Map(runs.map((r) => [JSON.stringify(r), r])).values()];
 }
 
-export function planView(kind: PlanView['kind'], plan: ChangeData & { notes?: string[] }): PlanView {
+export function planView(
+  kind: PlanView['kind'],
+  plan: ChangeData & { held?: string[]; notes?: string[] },
+): PlanView {
   return {
     kind,
     planHash: plan.planHash,
@@ -261,6 +330,7 @@ export function planView(kind: PlanView['kind'], plan: ChangeData & { notes?: st
     runs: planRuns(plan),
     scan: scanView(plan.scan),
     conflicts: plan.conflicts.filter((c) => c.reason !== 'merge').map((c) => c.path),
+    held: plan.held ?? [],
     notes: plan.notes ?? [],
     empty: !hasChanges(plan),
   };
@@ -391,6 +461,24 @@ export function webviewStrings() {
     hook: t('Hook'),
     mcp: t('MCP server'),
     tools: t('Tools'),
+    account: t('Account'),
+    accountText: t(
+      'Sign in to see and install the packages of the private space of your company, with the account you use on agenteca.org. The public catalog needs no account.',
+    ),
+    signIn: t('Sign in'),
+    signOut: t('Sign out'),
+    signedInAs: t('Signed in as {0}'),
+    signedInAt: t('Signed in as {0} on {1}'),
+    codeText: t('Enter this code on GitHub:'),
+    openGitHub: t('Copy the code and open GitHub'),
+    codeWait: t('This page changes by itself as soon as you have agreed on GitHub.'),
+    spaces: t('Private spaces'),
+    noSpace: t(
+      'This account is in no private space. An administrator of the space gives the link to join it.',
+    ),
+    readSpaces: t('Look again'),
+    openSpace: t('Open the space'),
+    fromSpace: t('Private space: {0}'),
     allTools: t('All tools'),
   };
 }

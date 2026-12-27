@@ -8,6 +8,7 @@
   "command.update": "Mettre à jour",
   "command.updateAll": "Tout mettre à jour",
   "command.remove": "Retirer",
+  "command.account": "Compte et espaces privés",
   "config.ahubPath": "Chemin d’une commande `ahub` à utiliser à la place de celle incluse dans l’extension (par exemple une version plus récente installée avec `npm install -g @agenteca/cli`). Laissez vide pour utiliser celle incluse.",
   "config.tools": "Outils visés à l'installation. Vide : ceux déclarés dans `apm.yml`, sinon ceux détectés dans le projet."
 }

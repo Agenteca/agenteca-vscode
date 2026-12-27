@@ -64,6 +64,18 @@ describe('service (vraie CLI ahub)', () => {
     ).toContain('Bonjour.');
   });
 
+  it('says in the plan which names change, and not afterwards', async () => {
+    const { cwd, service } = await project(['claude']);
+    const twin = path.join(cwd, 'twin/skills/hello');
+    await mkdir(twin, { recursive: true });
+    await writeFile(path.join(twin, 'SKILL.md'), '---\nname: hello\ndescription: Other.\n---\nOther.\n');
+    const plan = await service.plan('add', ['./local-pkg', './twin']);
+    expect(plan.notes).toEqual([expect.stringContaining('hello → twin-hello')]);
+    const done = await service.apply('add', ['./local-pkg', './twin'], plan.planHash);
+    expect(done.notices).toEqual([]);
+    expect(existsSync(path.join(cwd, '.claude/skills/twin-hello/SKILL.md'))).toBe(true);
+  });
+
   it('uses the tools of the settings to install, and never takes a package out of the others', async () => {
     const { cwd, service } = await project(['claude']);
     const files = async (tools?: Tool[]) =>

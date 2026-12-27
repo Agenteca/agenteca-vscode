@@ -133,6 +133,8 @@ export interface PlanView {
     findings: Array<{ severity: string; where: string; message: string }>;
   };
   conflicts: string[];
+  /** What else to know before agreeing, such as the names that change. */
+  notes: string[];
   empty: boolean;
 }
 

@@ -38,6 +38,9 @@ export class UserError extends Error {
 
 export type ChangeKind = 'add' | 'update' | 'remove';
 
+/** Remarks of ahub on the plan itself, to read before agreeing to it. */
+const NOTES = new Set(['RENAMED_NOTICE']);
+
 /** Gateway to the CLI: no installation logic here. */
 export class AhubService {
   constructor(private readonly config: () => ServiceConfig) {}
@@ -124,12 +127,13 @@ export class AhubService {
     tools?: Tool[],
     overwrite: string[] = [],
     pack?: string,
-  ): Promise<ChangeData> {
+  ): Promise<ChangeData & { notes: string[] }> {
     const [refs, only] = this.asked(packages, pack);
     const env = await this.unwrap((c) =>
       c.plan(kind, refs, { ...this.options(kind, tools, overwrite), ...only }),
     );
-    return this.data(env);
+    const notes = env.warnings.filter((w) => NOTES.has(w.code)).map((w) => w.message);
+    return { ...this.data(env), notes };
   }
 
   /**
@@ -154,7 +158,7 @@ export class AhubService {
         env.error?.code ?? 'INTERNAL',
         env.data ?? undefined,
       );
-    const notices = env.warnings.filter((w) => w.code.endsWith('_NOTICE')).map((w) => w.message);
+    const notices = env.warnings.filter((w) => w.code === 'INSTALL_COUNT_NOTICE').map((w) => w.message);
     return { ...env.data!, notices };
   }
 

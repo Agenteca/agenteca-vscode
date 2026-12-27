@@ -243,7 +243,7 @@ function planRuns(plan: ChangeData): PlanView['runs'] {
   return [...new Map(runs.map((r) => [JSON.stringify(r), r])).values()];
 }
 
-export function planView(kind: PlanView['kind'], plan: ChangeData): PlanView {
+export function planView(kind: PlanView['kind'], plan: ChangeData & { notes?: string[] }): PlanView {
   return {
     kind,
     planHash: plan.planHash,
@@ -261,6 +261,7 @@ export function planView(kind: PlanView['kind'], plan: ChangeData): PlanView {
     runs: planRuns(plan),
     scan: scanView(plan.scan),
     conflicts: plan.conflicts.filter((c) => c.reason !== 'merge').map((c) => c.path),
+    notes: plan.notes ?? [],
     empty: !hasChanges(plan),
   };
 }

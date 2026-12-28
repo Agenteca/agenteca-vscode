@@ -96,6 +96,7 @@
   "Our security check noticed {0} unusual thing: have a look before installing.|Our security check noticed {0} unusual things: have a look before installing.": "Notre vérification a remarqué {0} élément inhabituel : regardez-le avant d’installer.|Notre vérification a remarqué {0} éléments inhabituels : regardez-les avant d’installer.",
   "Overview": "Présentation",
   "Overwrite these files": "Écraser ces fichiers",
+  "PACKAGES": "PAQUETS",
   "Packages not shown: {0}.": "Paquets non affichés : {0}.",
   "Packs": "Packs",
   "Private space: {0}": "Espace privé : {0}",

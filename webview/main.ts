@@ -897,13 +897,15 @@ function renderPanel(state: PanelState): void {
   if (pkg && panelTab === 'security')
     body = h('div', {}, scanBlock(pkg.scan), h('h3', {}, s.whatRuns), runsList(pkg.runs));
 
+  // Under the account, whose buttons would move just as someone reaches for them.
+  const busy = state.busy ? h('p', { class: 'notice', role: 'status' }, state.busy) : null;
   fill(
     app,
     h(
       'main',
       { class: 'panel' },
       head,
-      state.busy ? h('p', { class: 'notice', role: 'status' }, state.busy) : null,
+      state.account ? null : busy,
       state.error
         ? h('p', { class: state.signIn ? 'notice' : 'notice danger', role: 'alert' }, state.error)
         : null,
@@ -924,14 +926,41 @@ function renderPanel(state: PanelState): void {
       state.plan ? planBlock(state.plan) : null,
       !state.plan && !state.chooseTools && tabs,
       !state.plan && !state.chooseTools && body,
+      state.account ? busy : null,
     ),
   );
 }
 
-window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
-  const m = event.data;
+function draw(m: ToWebview): void {
   if (m.type === 'sidebar' && boot.mode === 'sidebar') renderSidebar(m.state);
   if (m.type === 'panel' && boot.mode === 'panel') renderPanel(m.state);
+}
+// A button redrawn between the press and the release of the mouse never gets its click: the page waits
+// for the release, a second at most.
+let pressed: number | undefined;
+let later: ToWebview | undefined;
+const released = (): void => {
+  window.clearTimeout(pressed);
+  pressed = undefined;
+  const m = later;
+  later = undefined;
+  if (m) draw(m);
+};
+window.addEventListener('pointerdown', (event) => {
+  if (!(event.target instanceof Element) || !event.target.closest('button, a, label, .item')) return;
+  window.clearTimeout(pressed);
+  pressed = window.setTimeout(released, 1000);
+});
+for (const end of ['pointerup', 'pointercancel'])
+  window.addEventListener(end, () => {
+    if (pressed === undefined) return;
+    window.clearTimeout(pressed);
+    // After the click, which comes just behind.
+    pressed = window.setTimeout(released, 0);
+  });
+window.addEventListener('message', (event: MessageEvent<ToWebview>) => {
+  if (pressed === undefined) draw(event.data);
+  else later = event.data;
 });
 if (boot.mode === 'sidebar' && !sidebar) fill(app, h('p', { class: 'muted pad' }, s.loading));
 vscode.postMessage({ type: 'ready' });

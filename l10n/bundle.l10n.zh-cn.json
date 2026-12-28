@@ -96,6 +96,7 @@
   "Our security check noticed {0} unusual thing: have a look before installing.|Our security check noticed {0} unusual things: have a look before installing.": "我们的安全检查注意到 {0} 处异常：安装前请先看一看。",
   "Overview": "介绍",
   "Overwrite these files": "覆盖这些文件",
+  "PACKAGES": "包",
   "Packages not shown: {0}.": "未显示的包：{0} 个。",
   "Packs": "扩展包",
   "Private space: {0}": "私有空间：{0}",

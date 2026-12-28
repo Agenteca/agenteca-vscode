@@ -166,6 +166,9 @@ describe('plan shown before application', () => {
   it('lists files, configuration, executables and scan', () => {
     const text = planText(plan());
     expect(text).toContain('+ demo 1.0.0  (github.com/acme/demo)');
+    const without = { ...plan(), packages: [], removedPackages: ['space:https://a.test/acme/25'] };
+    expect(planText({ ...without, removedNames: ['devis'] })).toContain('- devis  (space:');
+    expect(planText(without)).toContain('- space:https://a.test/acme/25');
     expect(text).toContain('+ .claude/skills/s/SKILL.md');
     expect(text).toContain('! .claude/agents/a.md   ← modifié à la main ou non géré');
     expect(text).not.toContain('.claude/x.md');

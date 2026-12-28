@@ -78,12 +78,14 @@ export function planText(plan: ChangeData): string {
   ];
   const changed = plan.packages.filter((p) => p.change !== 'unchanged');
   if (changed.length > 0 || plan.removedPackages.length > 0) {
-    lines.push('', 'PAQUETS');
+    lines.push('', t('PACKAGES'));
     for (const p of changed)
       lines.push(
         `  ${p.change === 'added' ? '+' : '~'} ${p.name} ${p.resolvedTag ?? p.version ?? ''}  (${p.identity})`,
       );
-    for (const id of plan.removedPackages) lines.push(`  - ${id}`);
+    plan.removedPackages.forEach((id, i) =>
+      lines.push(`  - ${plan.removedNames?.[i] ? `${plan.removedNames[i]}  (${id})` : id}`),
+    );
   }
   const files = plan.files.filter((f) => f.action !== 'unchanged');
   if (files.length > 0) {

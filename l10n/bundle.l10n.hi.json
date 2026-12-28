@@ -96,6 +96,7 @@
   "Our security check noticed {0} unusual thing: have a look before installing.|Our security check noticed {0} unusual things: have a look before installing.": "हमारी जाँच में {0} असामान्य बात दिखी: इंस्टॉल करने से पहले उसे देख लें।|हमारी जाँच में {0} असामान्य बातें दिखीं: इंस्टॉल करने से पहले उन्हें देख लें।",
   "Overview": "परिचय",
   "Overwrite these files": "इन फ़ाइलों को अधिलेखित करें",
+  "PACKAGES": "पैकेज",
   "Packages not shown: {0}.": "नहीं दिखाए गए पैकेज: {0}।",
   "Packs": "पैक",
   "Private space: {0}": "निजी स्पेस: {0}",

@@ -1,6 +1,7 @@
 import type { Tool } from '@agenteca/cli/client';
 import * as vscode from 'vscode';
 import { ahubLanguage, setTranslator, t } from './l10n';
+import { siteOf } from './model';
 import { PanelManager } from './panel';
 import { AhubService, ahubCommand } from './service';
 import { SidebarProvider } from './sidebar';
@@ -97,13 +98,15 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       }),
     ),
     // Links of the catalog site: vscode://agenteca.agenteca/open?package=<name>, or ?pack=<name>
-    // with, in &only=<names>, what the user ticked there. The package or the pack is only shown; installing still goes through a plan and the user's agreement.
+    // with, in &only=<names>, what the user ticked there. &server=<address>: the package is on the site of a
+    // company, where the user is first asked to sign in. The package or the pack is only shown; installing still goes through a plan and the user's agreement.
     vscode.window.registerUriHandler({
       handleUri: (uri) =>
         guard(async () => {
           const query = new URLSearchParams(uri.query);
           const name = query.get('package');
           const pack = query.get('pack');
+          const server = siteOf(query.get('server'));
           if (uri.path === '/open' && pack && /^[a-z0-9][a-z0-9-]{0,62}$/.test(pack))
             await panels.openPack(`${pack}@agenteca`, pack, namesOf(query.get('only')));
           else if (
@@ -112,7 +115,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
             // A package, or one of a private space: `space:acme-1a2b3c4d/12`.
             /^(?:[A-Za-z0-9@/._-]{1,200}|space:[a-z0-9][a-z0-9-]{0,62}\/\d{1,10})$/.test(name)
           )
-            await panels.open(name, name);
+            await (server ? panels.openFrom(server, name) : panels.open(name, name));
         }),
     }),
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('agenteca') && refresh()),

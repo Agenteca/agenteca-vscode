@@ -22,7 +22,7 @@ An **Agenteca** icon in the activity bar opens the catalog, in the look of the c
 - **Packs**: the ready-made sets of packages of the catalog for a job (marketing, human resources, legal…). Opening one shows its packages, to install them all, or those you leave ticked, with one plan.
 - **Installed**: the packages of the project, to remove them.
 - **Updates**: packages with a newer version that respects the manifest, one by one or all at once.
-- **Sign in**, at the top of the view, for the **private space** of your company: it shows a code to enter on GitHub. What the space shows you then comes first in the list. If the space limits what can be installed from the public catalog, the rest is not shown, and its page says why. **Sign out** removes the sign-in from the computer. The public catalog needs no account.
+- **Sign in**, at the top of the view, for the **private space** of your company: it shows a code to enter on GitHub, or on the site of your company if it has its own (enter its address). What the space shows you then comes first in the list. If the space limits what can be installed from the public catalog, the rest is not shown, and its page says why. **Sign out** removes the sign-in from the computer. The public catalog needs no account.
 
 Clicking a package opens its **panel**: what it installs, what it can run on your machine (hooks, MCP servers with their exact command), every file, and the result of the security check, with a link to its page on the catalog site.
 

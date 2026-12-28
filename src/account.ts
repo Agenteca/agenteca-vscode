@@ -2,13 +2,15 @@ import * as vscode from 'vscode';
 import { t } from './l10n';
 import type { AccountView, FromWebview, PanelState } from './protocol';
 import { type AhubService, UserError } from './service';
-import { accountView } from './view-model';
+import { accountView, codePlace } from './view-model';
 
 /** The account of the user and their private spaces: signing in, signing out, looking for new spaces. */
 export class AccountPanel {
   private state: PanelState = { title: t('Account') };
-  /** A sign-in under way: the code shown to the user, and the wait for their agreement on GitHub. */
+  /** A sign-in under way: the code shown to the user, and the wait for their agreement. */
   private signing: { code?: AccountView['code']; wait: AbortController } | undefined;
+  /** The site of a company to sign in to: typed by the user, or given by a link (`asked`). */
+  private site: { server: string; asked?: true } | undefined;
   private readId = 0;
 
   constructor(
@@ -28,6 +30,13 @@ export class AccountPanel {
     void this.panel.webview.postMessage({ type: 'panel', state: this.state });
   }
 
+  /** A link leads to a package on the site of a company: the user decides whether to sign in there. */
+  async askFor(server: string): Promise<void> {
+    this.stop();
+    this.site = { server, asked: true };
+    await this.load();
+  }
+
   /** `ask`: every server signed in to is asked for spaces, not only those where there was one. */
   async load(ask = false): Promise<void> {
     const id = ++this.readId;
@@ -36,28 +45,38 @@ export class AccountPanel {
       const account = accountView(await this.service.spaces(ask));
       if (id !== this.readId) return;
       const code = this.signing?.code;
-      this.set({ busy: undefined, account: { ...account, ...(code ? { code } : {}) } });
+      this.set({ busy: undefined, account: { ...account, ...(code ? { code } : {}), ...this.site } });
     } catch (e) {
       if (id === this.readId)
         this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
     }
   }
 
-  /** Shows a code to enter on GitHub, then waits for the agreement of the user. */
-  async signIn(): Promise<void> {
+  /**
+   * Shows a code to enter on GitHub, or on the site of a company (`server`), then waits for the agreement
+   * of the user.
+   */
+  async signIn(server?: string): Promise<void> {
+    const { site } = this;
     this.stop();
+    if (server !== undefined) this.site = site?.server === server ? site : { server };
     const signing: NonNullable<AccountPanel['signing']> = { wait: new AbortController() };
     this.signing = signing;
     const { signal } = signing.wait;
     await this.load();
+    if (signal.aborted) return;
+    this.set({ busy: t('Loading…') });
     try {
-      const code = await this.service.beginLogin();
+      const code = await this.service.beginLogin(server);
       if (signal.aborted) return;
-      signing.code = { text: code.userCode, url: code.verificationUri };
-      if (this.state.account) this.set({ account: { ...this.state.account, code: signing.code } });
-      await this.service.finishLogin(signal);
+      const url = code.verificationUri;
+      signing.code = { text: code.userCode, url, place: codePlace(url) };
+      const { account } = this.state;
+      this.set({ busy: undefined, ...(account ? { account: { ...account, code: signing.code } } : {}) });
+      await this.service.finishLogin(signal, code.server);
       if (signal.aborted) return;
       this.signing = undefined;
+      this.site = undefined;
       await this.load();
       this.onChanged();
     } catch (e) {
@@ -69,8 +88,9 @@ export class AccountPanel {
         this.set({ account });
       }
       this.set({
+        busy: undefined,
         error: refused
-          ? t('The sign-in was refused on GitHub, or the code expired. Choose “Sign in” to try again.')
+          ? t('The sign-in was refused, or the code expired. Choose “Sign in” to try again.')
           : e instanceof Error
             ? e.message
             : String(e),
@@ -78,10 +98,11 @@ export class AccountPanel {
     }
   }
 
-  /** Stops waiting for GitHub; also when the panel is closed. */
+  /** Stops waiting for the user; also when the panel is closed. */
   private stop(): void {
     this.signing?.wait.abort();
     this.signing = undefined;
+    this.site = undefined;
   }
 
   private async receive(m: FromWebview): Promise<void> {
@@ -90,7 +111,7 @@ export class AccountPanel {
         this.set({});
         return;
       case 'signIn':
-        await this.signIn();
+        await this.signIn(m.server?.trim());
         return;
       case 'cancelSignIn':
         this.stop();

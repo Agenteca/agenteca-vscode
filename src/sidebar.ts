@@ -121,7 +121,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         ...(found?.failures.map((f) => `${f.registry}: ${f.message}`) ?? []),
       ],
       limits: limitLines(found?.limits, found?.hidden),
-      login: account?.accounts.find((a) => a.registry === 'agenteca')?.login,
+      login: (account?.accounts.find((a) => a.registry === 'agenteca') ?? account?.accounts[0])?.login,
     };
     this.post();
   }
@@ -175,9 +175,6 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         return;
       case 'account':
         await this.panels.openAccount();
-        return;
-      case 'signIn':
-        await this.panels.openAccount(true);
         return;
       case 'updateAll':
         await this.panels.openUpdateAll();

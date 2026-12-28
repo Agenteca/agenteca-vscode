@@ -213,3 +213,12 @@ export function packageMarkdown(info: InfoData): string {
   }
   return lines.join('\n');
 }
+
+/** The address of a site, without its pages; none if the user could not recognise it as it is. */
+export function siteOf(given: string | null): string | undefined {
+  if (!given || given.length > 300 || !URL.canParse(given)) return undefined;
+  const url = new URL(given);
+  const plain = url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash;
+  if (!plain || url.hostname === 'agenteca.org') return undefined;
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+}

@@ -233,6 +233,8 @@ class PackagePanel {
 export class PanelManager {
   private readonly panels = new Map<string, PackagePanel>();
   private account: AccountPanel | undefined;
+  /** The package of a link, to show once the user is signed in to the site it comes from. */
+  private wanted: string | undefined;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -258,7 +260,7 @@ export class PanelManager {
     }
     const panel = this.window(title);
     const view = new PackagePanel(panel, ref, title, webUrl, this.service, this.onChanged, () =>
-      this.openAccount(true),
+      this.signIn(),
     );
     this.panels.set(ref, view);
     panel.onDidDispose(() => this.panels.delete(ref));
@@ -289,18 +291,48 @@ export class PanelManager {
     await view.load();
   }
 
-  /** The account and its private spaces; with `signIn`, shows at once the code to enter on GitHub. */
-  async openAccount(signIn = false): Promise<void> {
+  private accountPanel(): AccountPanel {
     if (this.account) this.account.panel.reveal();
     else {
       const account = new AccountPanel(this.window(t('Account')), this.service, () => {
         this.onChanged();
         for (const view of this.panels.values()) void view.accountChanged();
+        const { wanted } = this;
+        this.wanted = undefined;
+        if (wanted) void this.open(wanted, wanted);
       });
-      account.panel.onDidDispose(() => (this.account = undefined));
+      account.panel.onDidDispose(() => {
+        this.account = undefined;
+        this.wanted = undefined;
+      });
       this.account = account;
     }
-    await (signIn ? this.account.signIn() : this.account.load());
+    return this.account;
+  }
+
+  /** The account and its private spaces. */
+  async openAccount(): Promise<void> {
+    await this.accountPanel().load();
+  }
+
+  /**
+   * A package that could not be read without signing in: goes back to the site where the sign-in has
+   * ended, or shows the code to enter on GitHub.
+   */
+  async signIn(): Promise<void> {
+    const known = await this.service.spaces().catch(() => undefined);
+    await this.accountPanel().signIn(known?.accounts.find((a) => a.expired)?.url);
+  }
+
+  /** A link to a package on the site of a company, `server`: asks the user to sign in there, if needed. */
+  async openFrom(server: string, ref: string): Promise<void> {
+    const address = (url: string) => url.replace(/\/+$/, '').toLowerCase();
+    const known = await this.service.spaces().catch(() => undefined);
+    if (known?.accounts.some((a) => !a.expired && address(a.url) === address(server)))
+      return this.open(ref, ref);
+    const account = this.accountPanel();
+    this.wanted = ref;
+    await account.askFor(server);
   }
 
   async openUpdateAll(): Promise<void> {

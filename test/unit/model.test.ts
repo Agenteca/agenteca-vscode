@@ -11,6 +11,7 @@ import {
   packageMarkdown,
   planSummary,
   planText,
+  siteOf,
   updateNodes,
 } from '../../src/model';
 
@@ -277,5 +278,21 @@ describe('card of a package', () => {
     });
     expect(md).toContain('**Problème critique : ahub refuse d’installer ce paquet sans accord explicite.**');
     expect(md).toContain('- **critical** `AHUB-U001` — SKILL.md, ligne 2 : Texte invisible');
+  });
+});
+
+describe('the site of a company, in a link', () => {
+  it('is an address that the user can recognise, and never the public site', () => {
+    expect(siteOf('https://agenteca.acme.example:8443/')).toBe('https://agenteca.acme.example:8443');
+    for (const given of [
+      null,
+      'https://agenteca.org',
+      'http://agenteca.acme.example',
+      'https://agenteca.org@evil.example',
+      'https://evil.example/?agenteca.acme.example',
+      'javascript:alert(1)',
+      `https://${'a'.repeat(300)}.example`,
+    ])
+      expect(siteOf(given), String(given)).toBeUndefined();
   });
 });

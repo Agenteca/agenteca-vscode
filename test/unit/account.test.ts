@@ -91,11 +91,44 @@ describe('account panel', () => {
     }
   });
 
-  it('says when GitHub refuses, and lets the user try again', async () => {
+  const site = 'https://agenteca.acme.example';
+  const siteCode = { ...code, verificationUri: `${site}/activate`, server: site };
+
+  it('signs in to the site of a company, that a link gave or that the user typed', async () => {
+    const agreed = agreement();
+    const beginLogin = vi.fn(async () => siteCode);
+    const spaces = vi.fn(async () => ({ accounts: [], spaces: [], unread: [] }));
+    const { account, last, send } = setup({ beginLogin, spaces, finishLogin: agreed.finishLogin });
+    await account.askFor(site);
+    // Nothing is sent to an address that only a link gave.
+    expect(last().account).toMatchObject({ server: site, asked: true });
+    expect(beginLogin).not.toHaveBeenCalled();
+    send({ type: 'signIn', server: ` ${site} ` });
+    await vi.waitFor(() => expect(last().account?.code?.place).toBe('agenteca.acme.example'));
+    expect(beginLogin).toHaveBeenCalledWith(site);
+    expect(agreed.finishLogin).toHaveBeenCalledWith(expect.anything(), site);
+    send({ type: 'openGitHub' });
+    await vi.waitFor(() => expect(editor.opened).toEqual([`${site}/activate`]));
+    agreed.agree();
+    await vi.waitFor(() => expect(last().account).not.toHaveProperty('server'));
+  });
+
+  it('keeps the address typed when there is no site there', async () => {
+    const beginLogin = vi.fn(async () => Promise.reject(new UserError('no server there', 'NOT_FOUND')));
+    const { account, last } = setup({ beginLogin });
+    await account.signIn('agenteca.acme.exemple');
+    expect(last()).toMatchObject({
+      error: 'no server there',
+      account: { server: 'agenteca.acme.exemple' },
+    });
+    expect(last()).not.toHaveProperty('busy');
+  });
+
+  it('says when the sign-in is refused, and lets the user try again', async () => {
     const finishLogin = vi.fn(async () => Promise.reject(new UserError('refused', 'AUTH_REQUIRED')));
     const { account, changed, last } = setup({ finishLogin });
     await account.signIn();
-    expect(last().error).toContain('refused on GitHub');
+    expect(last().error).toContain('was refused');
     expect(last().account).not.toHaveProperty('code');
     expect(changed).not.toHaveBeenCalled();
   });

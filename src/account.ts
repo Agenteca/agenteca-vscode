@@ -8,7 +8,7 @@ import { accountView, codePlace } from './view-model';
 export class AccountPanel {
   private state: PanelState = { title: t('Account') };
   /** A sign-in under way: the code shown to the user, and the wait for their agreement. */
-  private signing: { code?: AccountView['code']; wait: AbortController } | undefined;
+  private signing: { server?: string; code?: AccountView['code']; wait: AbortController } | undefined;
   /** The site of a company to sign in to: typed by the user, or given by a link (`asked`). */
   private site: { server: string; asked?: true } | undefined;
   private readId = 0;
@@ -54,23 +54,24 @@ export class AccountPanel {
 
   /**
    * Shows a code to enter on GitHub, or on the site of a company (`server`), then waits for the agreement
-   * of the user.
+   * of the user. `work`: with a Google or Microsoft account of their company.
    */
-  async signIn(server?: string): Promise<void> {
+  async signIn(server?: string, work = false): Promise<void> {
     const { site } = this;
     this.stop();
     if (server !== undefined) this.site = site?.server === server ? site : { server };
-    const signing: NonNullable<AccountPanel['signing']> = { wait: new AbortController() };
+    const signing: NonNullable<AccountPanel['signing']> = { server, wait: new AbortController() };
     this.signing = signing;
     const { signal } = signing.wait;
     await this.load();
     if (signal.aborted) return;
     this.set({ busy: t('Loading…') });
     try {
-      const code = await this.service.beginLogin(server);
+      const code = await this.service.beginLogin(server, work);
       if (signal.aborted) return;
       const url = code.verificationUri;
-      signing.code = { text: code.userCode, url, place: codePlace(url) };
+      const { workToo } = code;
+      signing.code = { text: code.userCode, url, place: codePlace(url), ...(workToo ? { workToo } : {}) };
       const { account } = this.state;
       this.set({ busy: undefined, ...(account ? { account: { ...account, code: signing.code } } : {}) });
       await this.service.finishLogin(signal, code.server);
@@ -112,6 +113,9 @@ export class AccountPanel {
         return;
       case 'signIn':
         await this.signIn(m.server?.trim());
+        return;
+      case 'workSignIn':
+        if (this.signing) await this.signIn(this.signing.server, true);
         return;
       case 'cancelSignIn':
         this.stop();

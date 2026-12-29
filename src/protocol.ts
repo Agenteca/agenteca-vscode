@@ -163,7 +163,8 @@ export interface AccountView {
   problem?: string;
   spaces: Array<{ name: string; role: string; rule: string; webUrl?: string }>;
   /** What the user enters to sign in, on GitHub or on the site of their company, while the panel waits for it. */
-  code?: { text: string; url: string; place: string };
+  /** `workToo`: the server also signs in with a work account, Google or Microsoft. */
+  code?: { text: string; url: string; place: string; workToo?: true };
   /** The site of a company to sign in to: what the user typed, or, with `asked`, what a link gave. */
   server?: string;
   asked?: boolean;
@@ -201,6 +202,8 @@ export type FromWebview =
   /** The account and its private spaces, in a panel. */
   | { type: 'account' }
   | { type: 'signIn'; server?: string }
+  /** Instead of the code shown: with the work account of the user. */
+  | { type: 'workSignIn' }
   | { type: 'cancelSignIn' }
   | { type: 'openGitHub' }
   | { type: 'signOut'; registry?: string }

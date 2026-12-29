@@ -105,12 +105,31 @@ describe('account panel', () => {
     expect(beginLogin).not.toHaveBeenCalled();
     send({ type: 'signIn', server: ` ${site} ` });
     await vi.waitFor(() => expect(last().account?.code?.place).toBe('agenteca.acme.example'));
-    expect(beginLogin).toHaveBeenCalledWith(site);
+    expect(beginLogin).toHaveBeenCalledWith(site, false);
     expect(agreed.finishLogin).toHaveBeenCalledWith(expect.anything(), site);
     send({ type: 'openGitHub' });
     await vi.waitFor(() => expect(editor.opened).toEqual([`${site}/activate`]));
     agreed.agree();
     await vi.waitFor(() => expect(last().account).not.toHaveProperty('server'));
+  });
+
+  it('changes the code for the one of a work account', async () => {
+    const agreed = agreement();
+    const beginLogin = vi.fn(async (_server?: string, work?: boolean) =>
+      work ? { ...siteCode, server: undefined } : { ...code, workToo: true as const },
+    );
+    const { account, last, send, changed } = setup({ beginLogin, finishLogin: agreed.finishLogin });
+    void account.signIn();
+    await vi.waitFor(() => expect(last().account?.code).toMatchObject({ workToo: true }));
+    await vi.waitFor(() => expect(agreed.finishLogin).toHaveBeenCalled());
+    const first = agreed.signal();
+    send({ type: 'workSignIn' });
+    await vi.waitFor(() => expect(last().account?.code?.place).toBe('agenteca.acme.example'));
+    expect(last().account!.code).not.toHaveProperty('workToo');
+    expect(beginLogin).toHaveBeenLastCalledWith(undefined, true);
+    expect(first.aborted).toBe(true);
+    agreed.agree();
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce());
   });
 
   it('keeps the address typed when there is no site there', async () => {

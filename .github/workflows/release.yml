@@ -45,11 +45,11 @@ jobs:
         working-directory: agenteca-vscode
       - name: Publish to Open VSX
         if: vars.PUBLISH_OPENVSX == 'true'
-        run: npx -y ovsx@1.4.0 publish --packagePath *.vsix --trusted-publishing
+        run: npx -y ovsx@1.4.0 publish --packagePath *.vsix --trusted-publishing --skip-duplicate
         working-directory: agenteca-vscode
       - name: Publish to the Visual Studio Marketplace
         if: vars.PUBLISH_MARKETPLACE == 'true'
-        run: npx -y @vscode/vsce@4.1.1 publish --packagePath *.vsix --oidc
+        run: npx -y @vscode/vsce@4.1.1 publish --packagePath *.vsix --oidc --skip-duplicate
         working-directory: agenteca-vscode
       - name: GitHub release
         run: gh release create "$GITHUB_REF_NAME" *.vsix --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md." --verify-tag

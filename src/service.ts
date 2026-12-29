@@ -31,12 +31,18 @@ export class UserError extends Error {
     message: string,
     readonly code: string,
     readonly plan?: ChangeData,
+    /** What ahub had to say to the user besides the error. */
+    readonly notices: string[] = [],
   ) {
     super(message);
   }
 }
 
 export type ChangeKind = 'add' | 'update' | 'remove';
+
+/** The messages of ahub meant for the user: the one about what it counts, said once. */
+const noticesOf = (env: Envelope<unknown>): string[] =>
+  env.warnings.filter((w) => w.code === 'INSTALL_COUNT_NOTICE').map((w) => w.message);
 
 /** Why the private spaces of the user could not be read. */
 function unreadSpaces(env: Envelope<unknown>): string[] {
@@ -86,7 +92,12 @@ export class AhubService {
 
   private data<T>(env: Envelope<T>): T {
     if (!env.ok || env.data === null)
-      throw new UserError(env.error?.message ?? t('Unknown error'), env.error?.code ?? 'INTERNAL');
+      throw new UserError(
+        env.error?.message ?? t('Unknown error'),
+        env.error?.code ?? 'INTERNAL',
+        undefined,
+        noticesOf(env),
+      );
     return env.data;
   }
 
@@ -153,7 +164,7 @@ export class AhubService {
 
   /**
    * Applies the exact plan that the user has just approved. `notices` are the messages of ahub
-   * meant for the user (the one about install counts).
+   * meant for the user (the one about what it counts); an error carries them too.
    */
   async apply(
     kind: ChangeKind,
@@ -172,9 +183,9 @@ export class AhubService {
         env.error?.message ?? t('Unknown error'),
         env.error?.code ?? 'INTERNAL',
         env.data ?? undefined,
+        noticesOf(env),
       );
-    const notices = env.warnings.filter((w) => w.code === 'INSTALL_COUNT_NOTICE').map((w) => w.message);
-    return { ...env.data!, notices };
+    return { ...env.data!, notices: noticesOf(env) };
   }
 
   /** The account and its private spaces. Without `ask`, only the servers where there was one are asked. */

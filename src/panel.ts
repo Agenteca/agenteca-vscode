@@ -92,7 +92,16 @@ class PackagePanel {
     }
   }
 
+  /** Said once by ahub, whether it installed or failed: what it counts, with a way to turn it off at once. */
+  private explain(notices: string[]): void {
+    for (const notice of notices)
+      void vscode.window.showInformationMessage(notice, t('Turn off')).then(async (choice) => {
+        if (choice) await this.service.setInstallCount(false).catch(() => undefined);
+      });
+  }
+
   private fail(e: unknown): void {
+    if (e instanceof UserError) this.explain(e.notices);
     const signIn = e instanceof UserError && e.code === 'AUTH_REQUIRED';
     this.set({
       busy: undefined,
@@ -225,12 +234,7 @@ class PackagePanel {
       });
       if (this.state.pack) await this.loadPack();
       void vscode.window.showInformationMessage(message);
-      // Shown once by ahub: what install counts send, with a way to turn them off at once.
-      for (const notice of done.notices) {
-        void vscode.window.showInformationMessage(notice, t('Turn off')).then(async (choice) => {
-          if (choice) await this.service.setInstallCount(false).catch(() => undefined);
-        });
-      }
+      this.explain(done.notices);
     } catch (e) {
       this.applying = false;
       this.fail(e);

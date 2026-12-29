@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-29
+
 ### Fixed
 
 - The pages that are open follow what is done elsewhere: a package installed or removed with `ahub` in a terminal, by an AI assistant, by switching to another git branch, or from another page.

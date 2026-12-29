@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Changed
 
 - The explanation of `ahub` about what it counts, said once, also shows when the first thing that it would tell is an installation that failed.

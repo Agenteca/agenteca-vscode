@@ -1,3 +1,4 @@
+import type { PackData } from '@agenteca/cli/client';
 import * as vscode from 'vscode';
 import { AccountPanel } from './account';
 import { t } from './l10n';
@@ -20,6 +21,8 @@ class PackagePanel {
   private overwrite: string[] = [];
   /** What the project calls the package that is shown, whatever its catalog calls it. */
   identity: string | undefined;
+  /** The pack that is shown, as its catalog tells it. */
+  private packData: PackData | undefined;
   /** In a pack, the packages left ticked. */
   private chosen: string[] = [];
   /** In a pack opened by a link, the names of the packages it ticks. */
@@ -93,6 +96,23 @@ class PackagePanel {
     if (this.ref !== ALL && !this.state.plan && !this.state.busy) await this.load();
   }
 
+  /** The packages of the project changed, from another page or elsewhere: only what depends on it is read again. */
+  async projectChanged(): Promise<void> {
+    const busy = () => this.state.plan !== undefined || this.state.busy !== undefined;
+    if (busy() || !(this.state.pkg || this.packData)) return;
+    const installed = await this.service.installed().catch(() => undefined);
+    // Something was asked on this page meanwhile: it is left alone.
+    if (!installed || busy()) return;
+    // “… is installed”, said of an earlier change, may have become false.
+    const done = undefined;
+    if (this.packData) this.set({ pack: packView(this.packData, installed, this.only), done });
+    else if (this.state.pkg) {
+      const there = installedAs(installed, this.identity ?? '', this.ref);
+      this.identity = there?.identity ?? this.identity;
+      this.set({ pkg: { ...this.state.pkg, installed: there !== undefined }, done });
+    }
+  }
+
   private async loadPack(): Promise<void> {
     this.set({ busy: t('Agenteca: reading the catalog…') });
     try {
@@ -101,6 +121,7 @@ class PackagePanel {
         this.service.installed().catch(() => []),
       ]);
       if (!pack) return;
+      this.packData = pack;
       this.panel.title = pack.title;
       this.set({
         title: pack.title,
@@ -173,6 +194,7 @@ class PackagePanel {
         this.overwrite,
         this.pack(),
       );
+      this.onChanged();
       this.overwrite = [];
       const message = doneMessage(this.kind, this.titles());
       this.set({
@@ -189,7 +211,6 @@ class PackagePanel {
           if (choice) await this.service.setInstallCount(false).catch(() => undefined);
         });
       }
-      this.onChanged();
     } catch (e) {
       this.fail(e);
     }
@@ -259,12 +280,26 @@ export class PanelManager {
       return existing;
     }
     const panel = this.window(title);
-    const view = new PackagePanel(panel, ref, title, webUrl, this.service, this.onChanged, () =>
-      this.signIn(),
+    const view = new PackagePanel(
+      panel,
+      ref,
+      title,
+      webUrl,
+      this.service,
+      () => {
+        this.onChanged();
+        this.projectChanged(view);
+      },
+      () => this.signIn(),
     );
     this.panels.set(ref, view);
     panel.onDidDispose(() => this.panels.delete(ref));
     return view;
+  }
+
+  /** The packages of the project changed: the pages that are open follow, but `by`, which made the change. */
+  projectChanged(by?: PackagePanel): void {
+    for (const view of this.panels.values()) if (view !== by) void view.projectChanged();
   }
 
   /**

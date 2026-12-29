@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import type { InstalledPackageData, SearchResultData } from '@agenteca/cli/client';
+import type { LockReading } from './lock';
 import type { PanelManager } from './panel';
 import type { FromWebview, SidebarState } from './protocol';
 import type { AhubService } from './service';
@@ -44,6 +45,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     private readonly extensionUri: vscode.Uri,
     private readonly service: AhubService,
     private readonly panels: PanelManager,
+    private readonly lock: LockReading,
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
@@ -81,6 +83,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   private async load(): Promise<void> {
     const id = ++this.loadId;
+    this.lock.reading();
     this.state = { ...this.state, loading: true };
     this.post();
     const failure = (e: unknown) => {

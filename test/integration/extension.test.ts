@@ -1,12 +1,14 @@
 import * as assert from 'node:assert';
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
+import { promisify } from 'node:util';
 import * as vscode from 'vscode';
 
 /** Tests in a real VS Code. Modal dialogs cannot be automated: the full installation path is tested through the service. */
 suite('extension Agenteca', () => {
   const workspace = vscode.workspace.workspaceFolders![0]!.uri.fsPath;
-  let api: { service: any };
+  let api: { service: any; panels: any };
 
   suiteSetup(async () => {
     const ext = vscode.extensions.getExtension('agenteca.agenteca');
@@ -77,5 +79,46 @@ suite('extension Agenteca', () => {
     const removal = await api.service.plan('remove', ['./local-pkg']);
     await api.service.apply('remove', ['./local-pkg'], removal.planHash);
     assert.strictEqual(existsSync(skill), false);
+  });
+
+  test('a page that is open follows what is done in a terminal', async () => {
+    await vscode.commands.executeCommand('agenteca.showPackage', './local-pkg');
+    const page = api.panels.panels.get('./local-pkg');
+    const sees = async (installed: boolean) => {
+      for (const end = Date.now() + 20_000; Date.now() < end; await new Promise((r) => setTimeout(r, 100)))
+        if (page.state.pkg?.installed === installed && !page.state.busy) return;
+      assert.fail(`the page does not say installed: ${installed}`);
+    };
+    await sees(false);
+    const ahub = (...args: string[]) =>
+      promisify(execFile)(path.join(workspace, '.vscode', 'ahub-test.sh'), args, { cwd: workspace });
+    await ahub('add', './local-pkg', '--tool', 'claude', '--yes');
+    await sees(true);
+    // A message about an earlier change goes away with what it said.
+    page.set({ done: 'local-pkg is installed.' });
+    await ahub('remove', './local-pkg', '--yes');
+    await sees(false);
+    assert.strictEqual(page.state.done, undefined);
+  });
+
+  test('a page that is open follows what another page does', async () => {
+    await vscode.commands.executeCommand('agenteca.showPackage', './local-pkg');
+    const page = api.panels.panels.get('./local-pkg');
+    await vscode.commands.executeCommand('agenteca.updateAll');
+    const other = api.panels.panels.get('*');
+    assert.notStrictEqual(page, other);
+    let read = 0;
+    const { installed } = api.service;
+    api.service.installed = async () => [
+      { identity: page.identity, name: 'local-pkg', direct: true, source: `test ${++read}` },
+    ];
+    try {
+      other.onChanged();
+      for (const end = Date.now() + 10_000; Date.now() < end && !page.state.pkg.installed;)
+        await new Promise((r) => setTimeout(r, 50));
+      assert.strictEqual(page.state.pkg.installed, true);
+    } finally {
+      api.service.installed = installed;
+    }
   });
 });

@@ -1,6 +1,7 @@
 import type { Tool } from '@agenteca/cli/client';
 import * as vscode from 'vscode';
 import { ahubLanguage, setTranslator, t } from './l10n';
+import { LockReading } from './lock';
 import { siteOf } from './model';
 import { PanelManager } from './panel';
 import { AhubService, ahubCommand } from './service';
@@ -20,6 +21,7 @@ const nameOf = (target: Target): string =>
 
 export function activate(context: vscode.ExtensionContext): ExtensionApi {
   setTranslator((message, args) => vscode.l10n.t(message, ...args));
+  const folder = () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
   const service = new AhubService(() => {
     const config = vscode.workspace.getConfiguration('agenteca');
     const command = ahubCommand(config.get<string>('ahubPath', ''), {
@@ -30,7 +32,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       ahubPath: command.ahubPath,
       ...(command.binArgs ? { binArgs: command.binArgs } : {}),
       tools: config.get<Tool[]>('tools', []),
-      cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
+      cwd: folder(),
       // ahub answers in the language of the editor.
       env: { ...process.env, ...command.env, AHUB_LANG: ahubLanguage(vscode.env.language) },
     };
@@ -38,7 +40,8 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
   // The panels tell the sidebar to read the state again after a change; the sidebar opens panels.
   const views: { sidebar?: SidebarProvider } = {};
   const panels = new PanelManager(context.extensionUri, service, () => void views.sidebar?.refresh());
-  const sidebar = new SidebarProvider(context.extensionUri, service, panels);
+  const lock = new LockReading(folder);
+  const sidebar = new SidebarProvider(context.extensionUri, service, panels, lock);
   views.sidebar = sidebar;
   const refresh = () => void sidebar.refresh();
 
@@ -121,12 +124,24 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('agenteca') && refresh()),
   );
 
+  // Packages are also changed elsewhere: by `ahub` in a terminal, an AI assistant, or another git branch.
+  let pause: NodeJS.Timeout | undefined;
+  const follow = () => {
+    clearTimeout(pause);
+    // The file may be written in several times.
+    pause = setTimeout(() => {
+      if (!lock.changed()) return;
+      refresh();
+      panels.projectChanged();
+    }, 300);
+  };
   const watcher = vscode.workspace.createFileSystemWatcher('**/apm.lock.yaml');
   context.subscriptions.push(
     watcher,
-    watcher.onDidChange(refresh),
-    watcher.onDidCreate(refresh),
-    watcher.onDidDelete(refresh),
+    watcher.onDidChange(follow),
+    watcher.onDidCreate(follow),
+    watcher.onDidDelete(follow),
+    { dispose: () => clearTimeout(pause) },
   );
   return { service, panels };
 }

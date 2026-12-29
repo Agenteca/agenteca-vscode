@@ -39,8 +39,8 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
   });
   // The panels tell the sidebar to read the state again after a change; the sidebar opens panels.
   const views: { sidebar?: SidebarProvider } = {};
-  const panels = new PanelManager(context.extensionUri, service, () => void views.sidebar?.refresh());
   const lock = new LockReading(folder);
+  const panels = new PanelManager(context.extensionUri, service, lock, () => void views.sidebar?.refresh());
   const sidebar = new SidebarProvider(context.extensionUri, service, panels, lock);
   views.sidebar = sidebar;
   const refresh = () => void sidebar.refresh();

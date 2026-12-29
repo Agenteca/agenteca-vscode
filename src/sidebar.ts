@@ -83,7 +83,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
 
   private async load(): Promise<void> {
     const id = ++this.loadId;
-    this.lock.reading();
+    if (this.lock.changed()) this.panels.projectChanged();
     this.state = { ...this.state, loading: true };
     this.post();
     const failure = (e: unknown) => {

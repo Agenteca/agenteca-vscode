@@ -14,17 +14,14 @@ describe('what changed since the last reading', () => {
   it('tells a change made elsewhere, once, and not what was just read', async () => {
     const file = path.join(dir, 'apm.lock.yaml');
     const lock = new LockReading(() => dir);
-    lock.reading();
     expect(lock.changed()).toBe(false);
 
     await writeFile(file, 'one');
     expect(lock.changed()).toBe(true);
     expect(lock.changed()).toBe(false);
 
-    // Written by the extension itself, which reads the lists again right after.
     await writeFile(file, 'two');
-    lock.reading();
-    expect(lock.changed()).toBe(false);
+    expect(lock.changed()).toBe(true);
 
     // Written again with the same content, as a git checkout may do.
     await writeFile(file, 'two');
@@ -36,7 +33,6 @@ describe('what changed since the last reading', () => {
 
   it('has nothing to tell without a folder', () => {
     const lock = new LockReading(() => undefined);
-    lock.reading();
     expect(lock.changed()).toBe(false);
   });
 });

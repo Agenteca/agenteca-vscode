@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /**
- * What was installed at the last reading of the lists, as `apm.lock.yaml` tells it. A change made elsewhere
+ * What was installed when a list or a page last read it, as `apm.lock.yaml` tells it. A change made elsewhere
  * (`ahub` in a terminal, an AI assistant, another git branch) differs from it; what is already shown does not.
+ * Whoever sees the change first, the lists or a page, tells the others.
  */
 export class LockReading {
   private known: string | undefined;
@@ -19,12 +20,7 @@ export class LockReading {
     }
   }
 
-  /** The lists are about to be read. */
-  reading(): void {
-    this.known = this.content();
-  }
-
-  /** Whether the file differs from what was read. Each change is told once. */
+  /** Whether the file differs from what was read. To be asked right before reading; each change is told once. */
   changed(): boolean {
     const now = this.content();
     if (now === this.known) return false;

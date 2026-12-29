@@ -2,6 +2,7 @@ import type { PackData } from '@agenteca/cli/client';
 import * as vscode from 'vscode';
 import { AccountPanel } from './account';
 import { t } from './l10n';
+import type { LockReading } from './lock';
 import type { FromWebview, PanelState, ToolId } from './protocol';
 import { type AhubService, type ChangeKind, UserError } from './service';
 import { doneMessage, installedAs, packageView, packView, planView } from './view-model';
@@ -19,6 +20,11 @@ class PackagePanel {
   private kind: ChangeKind = 'add';
   private tools: ToolId[] | undefined;
   private overwrite: string[] = [];
+  /** The plan is being applied: what changes in the project comes from here. */
+  private applying = false;
+  /** The project changed while this page was busy, or showed a plan: it follows once it is free. */
+  private behind = false;
+  private reads = 0;
   /** What the project calls the package that is shown, whatever its catalog calls it. */
   identity: string | undefined;
   /** The pack that is shown, as its catalog tells it. */
@@ -34,6 +40,7 @@ class PackagePanel {
     title: string,
     private readonly webUrl: string | undefined,
     private readonly service: AhubService,
+    private readonly lock: LockReading,
     private readonly onChanged: () => void,
     private readonly signIn: () => Promise<void>,
   ) {
@@ -50,10 +57,17 @@ class PackagePanel {
     for (const [k, v] of Object.entries(changes))
       if (v === undefined) delete (this.state as unknown as Record<string, unknown>)[k];
     this.post();
+    if (this.behind && !this.held()) void this.projectChanged();
+  }
+
+  /** Something was asked on this page, or a plan is shown: it is left alone. */
+  private held(): boolean {
+    return this.state.plan !== undefined || this.state.busy !== undefined;
   }
 
   async load(): Promise<void> {
     if (this.ref === ALL) return;
+    if (this.lock.changed()) this.onChanged();
     if (this.ref.startsWith(PACK)) return this.loadPack();
     this.set({ busy: t('Agenteca: reading the package…') });
     try {
@@ -98,11 +112,14 @@ class PackagePanel {
 
   /** The packages of the project changed, from another page or elsewhere: only what depends on it is read again. */
   async projectChanged(): Promise<void> {
-    const busy = () => this.state.plan !== undefined || this.state.busy !== undefined;
-    if (busy() || !(this.state.pkg || this.packData)) return;
+    if (this.applying) return;
+    this.behind = this.held();
+    if (this.behind || !(this.state.pkg || this.packData)) return;
+    const read = ++this.reads;
     const installed = await this.service.installed().catch(() => undefined);
-    // Something was asked on this page meanwhile: it is left alone.
-    if (!installed || busy()) return;
+    if (!installed || read !== this.reads || this.applying) return;
+    this.behind = this.held();
+    if (this.behind) return;
     // “… is installed”, said of an earlier change, may have become false.
     const done = undefined;
     if (this.packData) this.set({ pack: packView(this.packData, installed, this.only), done });
@@ -185,6 +202,7 @@ class PackagePanel {
   private async apply(planHash: string): Promise<void> {
     if (!this.state.plan || this.state.plan.planHash !== planHash || this.state.plan.scan.blocked) return;
     this.set({ busy: t('Agenteca: {0}…', [this.state.title]) });
+    this.applying = true;
     try {
       const done = await this.service.apply(
         this.kind,
@@ -195,6 +213,8 @@ class PackagePanel {
         this.pack(),
       );
       this.onChanged();
+      this.applying = false;
+      this.behind = false;
       this.overwrite = [];
       const message = doneMessage(this.kind, this.titles());
       this.set({
@@ -212,6 +232,7 @@ class PackagePanel {
         });
       }
     } catch (e) {
+      this.applying = false;
       this.fail(e);
     }
   }
@@ -260,6 +281,7 @@ export class PanelManager {
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly service: AhubService,
+    private readonly lock: LockReading,
     private readonly onChanged: () => void,
   ) {}
 
@@ -286,7 +308,10 @@ export class PanelManager {
       title,
       webUrl,
       this.service,
+      this.lock,
       () => {
+        // Told from here to the lists and to the other pages: the lists do not tell it again.
+        this.lock.changed();
         this.onChanged();
         this.projectChanged(view);
       },

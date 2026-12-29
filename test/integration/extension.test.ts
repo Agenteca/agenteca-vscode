@@ -101,6 +101,29 @@ suite('extension Agenteca', () => {
     assert.strictEqual(page.state.done, undefined);
   });
 
+  test('a page that is open follows, whoever sees the change first', async () => {
+    await vscode.commands.executeCommand('agenteca.showPackage', './local-pkg');
+    const page = api.panels.panels.get('./local-pkg');
+    const ahub = (...args: string[]) =>
+      promisify(execFile)(path.join(workspace, '.vscode', 'ahub-test.sh'), args, { cwd: workspace });
+    const sees = async (installed: boolean, said: string) => {
+      for (const end = Date.now() + 20_000; Date.now() < end; await new Promise((r) => setTimeout(r, 50)))
+        if (page.state.pkg?.installed === installed && !page.state.busy) return;
+      assert.fail(said);
+    };
+    // The lists are read again before the editor says that the file changed.
+    await ahub('add', './local-pkg', '--tool', 'claude', '--yes');
+    await vscode.commands.executeCommand('agenteca.refresh');
+    await sees(true, 'the lists kept the change for themselves');
+    // While the page is busy: it follows once it is free, and says nothing before.
+    page.set({ busy: 'test' });
+    await ahub('remove', './local-pkg', '--yes');
+    await vscode.commands.executeCommand('agenteca.refresh');
+    assert.strictEqual(page.state.pkg.installed, true);
+    page.set({ busy: undefined });
+    await sees(false, 'the page did not follow once it was free');
+  });
+
   test('a page that is open follows what another page does', async () => {
     await vscode.commands.executeCommand('agenteca.showPackage', './local-pkg');
     const page = api.panels.panels.get('./local-pkg');

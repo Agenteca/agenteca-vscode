@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-30
+
+### Fixed
+
+- When Git is not installed on the computer, the message says so and what to do, instead of `spawn git ENOENT` (`ahub` 0.14.1).
+
 ## [0.12.0] - 2026-12-29
 
 ### Changed

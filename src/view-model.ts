@@ -246,15 +246,20 @@ export function packView(pack: PackData, installed: InstalledPackageData[], only
   };
 }
 
+const GRAVITY = { critical: 0, warning: 1, info: 2 };
+
+/** The most serious first: it is the reason when the installation is refused. */
 const scanView = (scan: InfoData['scan']): PackageView['scan'] => ({
   blocked: scan.blocked,
   critical: scan.summary.critical,
   warning: scan.summary.warning,
-  findings: scan.findings.map((f) => ({
-    severity: f.severity,
-    where: `${f.path}:${f.line}`,
-    message: f.message,
-  })),
+  findings: [...scan.findings]
+    .sort((a, b) => GRAVITY[a.severity] - GRAVITY[b.severity])
+    .map((f) => ({
+      severity: f.severity,
+      where: `${f.path}:${f.line}`,
+      message: f.message,
+    })),
 });
 
 export function packageView(info: InfoData, ref: string, installed: boolean, webUrl?: string): PackageView {

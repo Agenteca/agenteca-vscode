@@ -368,6 +368,36 @@ describe('package panel', () => {
     expect(view.webUrl).toBe('https://agenteca.example/packages/1');
   });
 
+  it('gives the serious reason of a refusal first', () => {
+    const finding = (severity: string, message: string) => ({
+      severity,
+      ruleId: 'X',
+      path: 'a.md',
+      line: 1,
+      column: 1,
+      message,
+    });
+    const view = packageView(
+      {
+        ...info,
+        contents: { ...info.contents, hooks: [], mcpServers: [] },
+        mcpServers: [],
+        scan: {
+          blocked: true,
+          summary: { critical: 1, warning: 1, info: 1 },
+          findings: [
+            finding('info', 'small'),
+            finding('warning', 'odd'),
+            finding('critical', 'sends your keys'),
+          ],
+        },
+      } as unknown as InfoData,
+      'demo@agenteca',
+      false,
+    );
+    expect(view.scan.findings.map((f) => f.message)).toEqual(['sends your keys', 'odd', 'small']);
+  });
+
   it('says which private space it comes from, or which one refuses it', () => {
     const base = {
       name: 'x',

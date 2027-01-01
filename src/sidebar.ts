@@ -9,6 +9,8 @@ import {
   catalogCards,
   catalogIdentity,
   installedAs,
+  alertOf,
+  checkView,
   catalogRef,
   entriesOf,
   installedCards,
@@ -17,6 +19,7 @@ import {
   updateCards,
   usages,
 } from './view-model';
+import { Watch } from './watch';
 import { webviewHtml, webviewOptions } from './webview-host';
 
 /** Catalog, installed packages and updates, in one webview of the sidebar. */
@@ -41,6 +44,13 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   private directory: SearchResultData[] = [];
   private installedData: InstalledPackageData[] = [];
   private loadId = 0;
+  private readonly watch = new Watch(
+    async () => alertOf(checkView(await this.service.check())),
+    (alert) => {
+      this.state = { ...this.state, alert };
+      this.post();
+    },
+  );
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -130,6 +140,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       login: (account?.accounts.find((a) => a.registry === 'agenteca') ?? account?.accounts[0])?.login,
     };
     this.post();
+    void this.watch.follow(undefined, installed);
   }
 
   /** Opens the page of a line of the lists; with `action`, computes its plan at once. */

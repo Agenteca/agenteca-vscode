@@ -644,6 +644,10 @@ export function checkView(
   };
 }
 
+/** What to say of a check that nobody asked for: only a danger. */
+export const alertOf = (check: CheckView): string | undefined =>
+  check.tone === 'danger' ? check.text : undefined;
+
 export function doneMessage(kind: 'add' | 'update' | 'remove', titles: string[]): string {
   const one = titles.length === 1 ? t('“{0}”', [titles[0]!]) : undefined;
   if (kind === 'remove') return t('{0} is removed.', [one ?? '']);

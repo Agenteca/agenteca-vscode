@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.0] - 2027-01-01
+
+### Added
+
+- The list now says by itself when a package of the project has a serious problem: a trap that the security rules of today recognise, or a package withdrawn from the catalog. It looks when the list opens, when what is installed changes, and again every six hours of use. As with “Check my packages”, the catalog does not learn what you have.
+
+### Fixed
+
+- The tabs of the list no longer go past its edge when it is narrow.
+
 ## [0.15.0] - 2027-01-01
 
 ### Added

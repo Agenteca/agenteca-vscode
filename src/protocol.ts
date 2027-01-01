@@ -82,6 +82,8 @@ export interface SidebarState {
   limits: string[];
   /** Who is signed in to the official catalog; nothing when nobody is. */
   login?: string;
+  /** Something installed is dangerous, or was withdrawn for that: said without being asked. */
+  alert?: string;
 }
 
 export interface PackageView {

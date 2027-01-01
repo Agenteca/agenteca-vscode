@@ -15,6 +15,7 @@ import {
   entriesOf,
   installedCards,
   limitLines,
+  unreachable,
   packCards,
   updateCards,
   usages,
@@ -122,6 +123,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     this.directory = (query ? whole : found)?.results ?? this.directory;
     const foundUsages = usages(this.results);
     const usage = foundUsages.some((u) => u.tag === this.state.usage) ? this.state.usage : undefined;
+    const offline = unreachable(found);
     this.state = {
       ...this.state,
       usages: foundUsages,
@@ -132,9 +134,10 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       installed: installedCards(installed, this.directory),
       updates: updateCards(outdated, this.directory),
       catalog: this.filtered(),
+      unreachable: offline,
       warnings: [
         ...(found?.unread ?? []),
-        ...(found?.failures.map((f) => `${f.registry}: ${f.message}`) ?? []),
+        ...((!offline && found?.failures.map((f) => `${f.registry}: ${f.message}`)) || []),
       ],
       limits: limitLines(found?.limits, found?.hidden),
       login: (account?.accounts.find((a) => a.registry === 'agenteca') ?? account?.accounts[0])?.login,

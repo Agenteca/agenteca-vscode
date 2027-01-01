@@ -5,9 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.6] - 2027-01-01
+
 ### Fixed
 
 - When the list cannot be read, the page shows the reason only, no longer “No package found” under it.
+- When the catalog cannot be read, the view now says so in plain words, with a button to try again. The technical reason is in small print.
 
 ## [0.16.5] - 2027-01-01
 

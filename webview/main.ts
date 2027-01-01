@@ -328,6 +328,21 @@ const fixBlock = (fix: NonNullable<SidebarState['fix']>): HTMLElement =>
         ),
       );
 
+/** No catalog answered: the reason in plain words, a way to try again, the technical reason in small print. */
+const unreachableBlock = (u: NonNullable<SidebarState['unreachable']>): HTMLElement =>
+  h(
+    'div',
+    { class: 'pad', role: 'alert' },
+    h('p', {}, u.text),
+    h('p', { class: 'muted' }, u.note),
+    h(
+      'div',
+      { class: 'actions' },
+      h('button', { class: 'btn accent', onclick: () => vscode.postMessage({ type: 'refresh' }) }, u.again),
+    ),
+    h('p', { class: 'muted small' }, u.detail),
+  );
+
 function renderSidebar(state: SidebarState): void {
   sidebar = state;
   const active = document.activeElement?.id;
@@ -371,6 +386,8 @@ function renderSidebar(state: SidebarState): void {
     installed: () => state.installed.map(cardItem),
     updates: () => state.updates.map(cardItem),
   }[state.tab]();
+  // What is installed is read on the computer: only the other lists need the catalog.
+  const offline = state.tab === 'installed' ? undefined : state.unreachable;
   const empty = {
     catalog: s.noResult,
     packs: s.noPack,
@@ -419,6 +436,7 @@ function renderSidebar(state: SidebarState): void {
           h('button', { class: 'mini', onclick: () => vscode.postMessage({ type: 'check' }) }, s.check),
         )
       : null,
+    offline ? unreachableBlock(offline) : null,
     ...state.warnings.map((w) => h('p', { class: 'notice warning' }, w)),
     ...(state.tab === 'catalog' || state.tab === 'packs' ? state.limits : []).map((l) =>
       h('p', { class: 'notice' }, l),
@@ -445,7 +463,7 @@ function renderSidebar(state: SidebarState): void {
       ? h('p', { class: 'muted pad' }, s.loading)
       : list.length === 0
         ? // Under an error, "No package found" would read as the reason.
-          state.error
+          state.error || offline
           ? null
           : h('p', { class: 'muted pad' }, empty)
         : h('ul', { class: 'list' }, ...list),

@@ -298,6 +298,19 @@ function usageChips(state: SidebarState): HTMLElement {
   );
 }
 
+/** What to do about an error: the page that solves it, then another try. */
+const fixButtons = (fix: NonNullable<SidebarState['fix']>): HTMLElement =>
+  h(
+    'div',
+    { class: 'actions pad' },
+    h(
+      'button',
+      { class: 'btn accent', onclick: () => vscode.postMessage({ type: 'openWeb', url: fix.url }) },
+      fix.text,
+    ),
+    h('button', { class: 'btn', onclick: () => vscode.postMessage({ type: 'refresh' }) }, fix.again),
+  );
+
 function renderSidebar(state: SidebarState): void {
   sidebar = state;
   const active = document.activeElement?.id;
@@ -377,7 +390,10 @@ function renderSidebar(state: SidebarState): void {
         tab('updates', s.updatesTab, state.updates.length),
       ),
     ),
-    state.error ? h('p', { class: 'notice danger', role: 'alert' }, state.error) : null,
+    state.error
+      ? h('p', { class: state.fix ? 'notice' : 'notice danger', role: 'alert' }, state.error)
+      : null,
+    state.error && state.fix ? fixButtons(state.fix) : null,
     state.alert
       ? h(
           'div',
@@ -411,7 +427,10 @@ function renderSidebar(state: SidebarState): void {
     state.loading && list.length === 0
       ? h('p', { class: 'muted pad' }, s.loading)
       : list.length === 0
-        ? h('p', { class: 'muted pad' }, empty)
+        ? // Under an error, "No package found" would read as the reason.
+          state.error
+          ? null
+          : h('p', { class: 'muted pad' }, empty)
         : h('ul', { class: 'list' }, ...list),
   );
   if (active === 'q') {

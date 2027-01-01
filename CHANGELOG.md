@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+### Fixed
+
+- When the list cannot be read, the page shows the reason only, no longer “No package found” under it.
+
 ## [0.16.5] - 2027-01-01
 
 ### Fixed

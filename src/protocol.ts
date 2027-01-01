@@ -72,6 +72,8 @@ export interface SidebarState {
   usage?: string;
   loading: boolean;
   error?: string;
+  /** What puts the error right, in the JetBrains plugin: a page to open, then another try. */
+  fix?: { text: string; url: string; again: string };
   catalog: Card[];
   packs: PackCard[];
   installed: Card[];

@@ -303,18 +303,23 @@ export function packageView(info: InfoData, ref: string, installed: boolean, web
 }
 
 /**
- * What the plan starts or connects to that was not already there: once each, without the servers left
- * with no address.
+ * What the plan starts or connects to that was not already there: once each, whatever the number of
+ * tools it is for, without the servers left with no address.
  */
 function planRuns(plan: ChangeData): PlanView['runs'] {
-  const runs = plan.executables
-    .filter((e) => !e.alreadyInstalled && e.command)
-    .map((e) => ({
-      kind: e.kind === 'hook' ? ('hook' as const) : ('mcp' as const),
-      name: e.name,
-      detail: `${e.command} (${e.target}, ${e.detail})`,
-    }));
-  return [...new Map(runs.map((r) => [JSON.stringify(r), r])).values()];
+  const runs = new Map<string, { first: ChangeData['executables'][number]; targets: string[] }>();
+  for (const e of plan.executables) {
+    if (e.alreadyInstalled || !e.command) continue;
+    const key = [e.kind, e.name, e.command].join('\u0000');
+    const known = runs.get(key) ?? { first: e, targets: [] };
+    if (!known.targets.includes(e.target)) known.targets.push(e.target);
+    runs.set(key, known);
+  }
+  return [...runs.values()].map(({ first: e, targets }) => ({
+    kind: e.kind === 'hook' ? ('hook' as const) : ('mcp' as const),
+    name: e.name,
+    detail: `${e.command} (${targets.join(', ')}, ${e.detail})`,
+  }));
 }
 
 export function planView(

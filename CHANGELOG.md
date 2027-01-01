@@ -5,6 +5,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.13.2] - 2027-01-01
+
+### Fixed
+
+- GitHub Copilot sees the MCP servers installed for it in a project that also uses Claude Code (`ahub` 0.16.1). It ignores the file they were written to as soon as the project has the one of Claude Code. The next installation or update in the project moves them.
+- What an installation connects to or starts is counted once, whatever the number of tools: one online service installed for Claude Code and Copilot was announced as two.
+
 ## [0.13.1] - 2026-12-31
 
 ### Security

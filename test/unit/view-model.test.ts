@@ -399,6 +399,8 @@ describe('package panel', () => {
       configFiles: [{ path: '.mcp.json', action: 'update', changes: ['+ tracker'] }],
       executables: [
         { kind: 'mcp', name: 'tracker', target: 'claude', detail: 'stdio', command: 'npx -y @acme/tracker' },
+        // The same for a second tool: one program, not two.
+        { kind: 'mcp', name: 'tracker', target: 'copilot', detail: 'stdio', command: 'npx -y @acme/tracker' },
         // Of another package of the project: this plan does not touch it.
         {
           kind: 'mcp',
@@ -426,7 +428,7 @@ describe('package panel', () => {
       ],
       remove: [],
       config: [{ path: '.mcp.json', changes: '+ tracker' }],
-      runs: [{ kind: 'mcp', name: 'tracker', detail: 'npx -y @acme/tracker (claude, stdio)' }],
+      runs: [{ kind: 'mcp', name: 'tracker', detail: 'npx -y @acme/tracker (claude, copilot, stdio)' }],
       conflicts: ['c'],
       empty: false,
     });

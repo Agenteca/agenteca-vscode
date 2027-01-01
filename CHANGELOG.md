@@ -5,6 +5,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.3] - 2027-01-01
+
+### Changed
+
+- The page of the extension in the stores says what it is for: agent skills, subagents, commands, hooks and MCP servers. Its name there is now “Agenteca – Agent Skills & MCP Manager for Claude Code, Copilot, Codex”; in the editor, the view and the commands are still called Agenteca.
+- Three pictures on that page: the catalog, the plan shown before an installation, a pack.
+
 ## [0.16.2] - 2027-01-01
 
 ### Fixed

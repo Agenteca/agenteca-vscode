@@ -1,10 +1,20 @@
 # Agenteca for VS Code
 
-Browse a catalog of AI agents, read what a package contains, install it and keep it up to date — for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Mistral Vibe and more — without leaving the editor.
+Find **agent skills, subagents, commands, hooks and MCP servers**, read what they contain, install them and keep them up to date — for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Mistral Vibe and more — without leaving the editor. The catalog is free and open: more than 390 packages, from Anthropic, OpenAI, GitHub and many others, and 20 ready-made packs by job.
+
+![The catalog in VS Code: search, filters by assistant and by use, and the page of a skill with what it installs](media/store/page.png)
 
 The extension also works in Cursor, VSCodium and other VS Code derivatives, through Open VSX.
 
 > Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=agenteca.agenteca) (`agenteca.agenteca`). For Cursor, VSCodium and other VS Code derivatives, install it from [Open VSX](https://open-vsx.org/extension/agenteca/agenteca). The `.vsix` file is also attached to each [GitHub release](https://github.com/agenteca/agenteca-vscode/releases).
+
+**You see everything before it is written**: the assistants concerned, the files, what starts or connects to the internet, and the result of the security check.
+
+![The plan shown before an installation: two files, nothing starts, nothing suspicious found](media/store/plan.png)
+
+**A whole job at once**: tick what you want to do, and the pack installs the skills that go with it.
+
+![A pack for software development: a list of tasks to tick](media/store/pack.png)
 
 ## Requirements
 

@@ -1,5 +1,5 @@
 {
-  "description": "浏览、安装和更新适用于 Claude Code、Codex、GitHub Copilot、Cursor、OpenCode、Gemini CLI、Antigravity、Qwen Code、Kimi Code、Mistral Vibe 等工具的 AI 代理包。",
+  "description": "为 Claude Code、Codex、GitHub Copilot、Cursor、OpenCode、Gemini CLI、Antigravity、Qwen Code、Kimi Code、Mistral Vibe 等工具查找、安装和更新智能体技能（skills）、子代理、命令、钩子和 MCP 服务器。免费目录，每次安装前都进行安全检查。",
   "view.catalog": "目录",
   "command.refresh": "刷新",
   "command.search": "在目录中搜索…",

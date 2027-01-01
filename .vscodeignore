@@ -12,3 +12,4 @@ vitest.config.ts
 .vscode-test.mjs
 **/*.map
 webview/**
+media/store/**

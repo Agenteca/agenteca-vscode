@@ -1,5 +1,5 @@
 {
-  "description": "Browse, install and update AI agent packages for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Mistral Vibe and more.",
+  "description": "Find, install and update agent skills, subagents, commands, hooks and MCP servers for Claude Code, Codex, GitHub Copilot, Cursor, OpenCode, Gemini CLI, Antigravity, Qwen Code, Kimi Code, Mistral Vibe and more. Free catalog, with a security check before each installation.",
   "view.catalog": "Catalog",
   "command.refresh": "Refresh",
   "command.search": "Search the Catalog…",

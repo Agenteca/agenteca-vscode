@@ -2,7 +2,7 @@
   "name": "agenteca",
   "displayName": "Agenteca – Agent Skills & MCP Manager for Claude Code, Copilot, Codex",
   "description": "%description%",
-  "version": "0.16.7",
+  "version": "0.16.8",
   "publisher": "agenteca",
   "license": "Apache-2.0",
   "homepage": "https://agenteca.org",

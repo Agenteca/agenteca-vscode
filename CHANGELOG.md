@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.8] - 2027-01-01
+
+### Fixed
+
+- In a pack, an extension that the pack names as the catalog does now shows what it does. Before, its title was written twice.
+
 ## [0.16.7] - 2027-01-01
 
 ### Fixed

@@ -326,6 +326,14 @@ describe('packs', () => {
       ['trello@agenteca', 'app', 'Trello', 'Boards', false],
     ]);
     expect(lines(['trello']).map((l) => l[4])).toEqual([false, false, true]);
+    // Named as in the catalog: what it does, rather than the same words twice.
+    const same = {
+      ...pack.packages![1]!,
+      description: 'Forms too.',
+      choice: { ...task, label: 'Read PDF files' },
+    };
+    const item = packView({ ...legal, packages: [same] }, installed).items[0]!;
+    expect([item.title, item.description]).toEqual(['Read PDF files', 'Forms too.']);
   });
 });
 

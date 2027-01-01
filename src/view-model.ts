@@ -351,6 +351,7 @@ function planRuns(plan: ChangeData): PlanView['runs'] {
     kind: e.kind === 'hook' ? ('hook' as const) : ('mcp' as const),
     name: e.name,
     detail: `${e.command} (${targets.join(', ')}, ${e.detail})`,
+    ...(e.kind === 'mcp' && e.detail !== 'stdio' ? { service: true } : {}),
   }));
 }
 

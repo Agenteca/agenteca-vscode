@@ -475,12 +475,13 @@ const planWords = (kind: PlanView['kind']) =>
 
 /** What the plan does, in plain sentences; the exact commands and files are one click away. */
 function planSentences(plan: PlanView): HTMLElement {
-  const services = plan.runs.filter((r) => r.kind === 'mcp' && /^https?:/.test(r.detail)).length;
+  const services = plan.runs.filter((r) => r.service);
   const lines: Array<[string, number]> = [
     [s.writes, plan.write.length + plan.config.length],
     [s.deletes, plan.remove.length],
-    [s.programs, plan.runs.length - services],
-    [s.services, services],
+    [s.programs, plan.runs.length - services.length],
+    // The address of a service can be written in two ways, according to the tool.
+    [s.services, new Set(services.map((r) => r.name)).size],
   ];
   return h(
     'ul',

@@ -58,7 +58,7 @@ function unreadSpaces(env: Envelope<unknown>): string[] {
 /** Held by a private space of the user: not updated, or not for one more tool. */
 const HELD = new Set(['UPDATE_NOT_ACCEPTED', 'TARGET_NOT_ACCEPTED']);
 /** Remarks of ahub on the plan itself, to read before agreeing to it. */
-const NOTES = new Set(['RENAMED_NOTICE', 'PARTS_NOT_INSTALLED_NOTICE']);
+const NOTES = new Set(['RENAMED_NOTICE', 'PARTS_NOT_INSTALLED_NOTICE', 'MCP_VALUE_NEEDED_NOTICE']);
 
 /** Gateway to the CLI: no installation logic here. */
 export class AhubService {

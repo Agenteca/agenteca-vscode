@@ -138,7 +138,8 @@ export interface PlanView {
   write: Array<{ path: string; action: 'create' | 'update' | 'conflict' }>;
   remove: Array<{ path: string; conflict: boolean }>;
   config: Array<{ path: string; changes: string }>;
-  runs: Array<{ kind: 'hook' | 'mcp'; name: string; detail: string }>;
+  /** `service`: an online one, nothing starts on the computer. Its address may be in a variable. */
+  runs: Array<{ kind: 'hook' | 'mcp'; name: string; detail: string; service?: boolean }>;
   scan: {
     blocked: boolean;
     critical: number;

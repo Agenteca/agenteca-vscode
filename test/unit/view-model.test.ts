@@ -459,6 +459,17 @@ describe('package panel', () => {
         { path: '.mcp.json', reason: 'merge' },
       ],
     } as unknown as ChangeData;
+    // An online service is told apart by what it is: its address may be in a variable.
+    const jfrog = {
+      kind: 'mcp',
+      name: 'jfrog',
+      target: 'claude',
+      detail: 'http',
+      command: '${JFROG_URL}/mcp',
+    };
+    expect(planView('add', { ...plan, executables: [jfrog] } as unknown as ChangeData).runs).toEqual([
+      { kind: 'mcp', name: 'jfrog', detail: '${JFROG_URL}/mcp (claude, http)', service: true },
+    ]);
     // For Claude Code alone, in a project that also has Codex; an older ahub does not say it.
     const several = { ...plan, targets: ['claude', 'codex'] } as ChangeData;
     expect(planView('add', { ...several, appliesTo: ['claude'] }).targets).toEqual(['claude']);

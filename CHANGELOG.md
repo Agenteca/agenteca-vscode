@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.7] - 2027-01-01
+
+### Fixed
+
+- A server that is overloaded and no longer answers is given up after 15 seconds, and the view says so. Before, “Loading…” could stay for two minutes. With `ahub` 0.19.3.
+
 ## [0.16.6] - 2027-01-01
 
 ### Fixed

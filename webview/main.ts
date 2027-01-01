@@ -41,7 +41,11 @@ const TOOLS: Array<{ id: ToolId; label: string }> = [
   { id: 'qwen', label: 'Qwen Code' },
   { id: 'trae', label: 'TRAE' },
   { id: 'zcode', label: 'ZCode' },
+  // Every other assistant that reads the shared folder `.agents/skills`: three names say it better than « others ».
+  { id: 'agent-skills', label: 'Windsurf, Kiro, Zed…' },
 ];
+/** One assistant each: what « all the tools » counts and means. */
+const NAMED_TOOLS = TOOLS.filter((x) => x.id !== 'agent-skills');
 const toolLabel = (id: ToolId) => TOOLS.find((x) => x.id === id)?.label ?? id;
 
 /** Main tools, always shown; the others appear once chosen, or when the whole list is opened. */
@@ -136,12 +140,12 @@ function icon(name: string, large = false): HTMLElement {
 }
 /** The tools of a package as coloured dots; a package that works with every tool says so in words. */
 const dots = (tools: ToolId[]) =>
-  TOOLS.every((tool) => tools.includes(tool.id))
+  NAMED_TOOLS.every((tool) => tools.includes(tool.id))
     ? h(
         'span',
         { class: 'dots all', title: TOOLS.map((tool) => tool.label).join(', ') },
         h('span', { class: 'dot all' }),
-        format(s.everyTool, String(TOOLS.length)),
+        format(s.everyTool, String(NAMED_TOOLS.length)),
       )
     : h(
         'span',

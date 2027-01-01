@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import type { Boot } from './protocol';
-import { webviewStrings } from './view-model';
+import { editorTools, webviewStrings } from './view-model';
 
 /**
  * HTML shell of a webview. Strict content policy: no remote resource, only the extension's own
@@ -12,7 +12,7 @@ export function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri, m
   const nonce = randomBytes(16).toString('base64');
   const script = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview.js'));
   const style = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'media', 'webview.css'));
-  const boot: Boot = { mode, strings: webviewStrings() };
+  const boot: Boot = { mode, strings: webviewStrings(), suggestedTools: editorTools(vscode.env.appName) };
   const data = JSON.stringify(boot).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="${vscode.env.language}">

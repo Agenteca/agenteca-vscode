@@ -19,7 +19,8 @@ export type ToolId =
   | 'qoder'
   | 'qwen'
   | 'trae'
-  | 'zcode';
+  | 'zcode'
+  | 'agent-skills';
 
 export interface Card {
   /** Reference passed to ahub (identity, name@registry…). */
@@ -217,6 +218,6 @@ export type ToWebview = { type: 'sidebar'; state: SidebarState } | { type: 'pane
 export interface Boot {
   mode: 'sidebar' | 'panel';
   strings: Record<string, string>;
-  /** Tools ticked in advance when none is detected in the project (Junie in a JetBrains IDE). */
+  /** Tools ticked in advance when none is detected in the project (the one of Cursor in Cursor, Junie in a JetBrains IDE). */
   suggestedTools?: ToolId[];
 }

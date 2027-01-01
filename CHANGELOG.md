@@ -5,6 +5,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-01
+
+### Added
+
+- Windsurf, Kiro, Zed, Cline, Goose, Roo Code, Kilo Code, Warp and the other assistants that read the shared folder `.agents/skills`: one more choice, “Windsurf, Kiro, Zed…” (`ahub` 0.18.0). They get the skills, and the agents and commands turned into skills. What each of them keeps in a place of its own, such as MCP servers, is not set up, and the page that asks before installing says so.
+- In an editor made from VS Code (Cursor, Windsurf, Kiro, TRAE, Qoder, Antigravity), its own assistant is ticked in advance when none is recognized in the project.
+
 ## [0.13.3] - 2027-01-01
 
 ### Security

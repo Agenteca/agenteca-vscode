@@ -33,7 +33,20 @@ const TOOL_IDS: ToolId[] = [
   'qwen',
   'trae',
   'zcode',
+  'agent-skills',
 ];
+
+/** The assistant of an editor made from VS Code, by the name the editor gives itself: what its user most likely wants. */
+const EDITORS: Array<[RegExp, ToolId]> = [
+  [/\bcursor\b/i, 'cursor'],
+  [/\b(windsurf|kiro|devin)\b/i, 'agent-skills'],
+  [/\btrae\b/i, 'trae'],
+  [/\bqoder\b/i, 'qoder'],
+  [/\bantigravity\b/i, 'antigravity'],
+];
+export const editorTools = (appName: string): ToolId[] =>
+  EDITORS.filter(([name]) => name.test(appName)).map(([, tool]) => tool);
+
 const asTools = (list: string[] | undefined): ToolId[] =>
   (list ?? []).filter((x): x is ToolId => (TOOL_IDS as string[]).includes(x));
 

@@ -7,6 +7,7 @@ import type {
 } from '@agenteca/cli/client';
 import { describe, expect, it } from 'vitest';
 import {
+  editorTools,
   accountView,
   catalogCards,
   doneMessage,
@@ -241,6 +242,16 @@ describe('cards of the sidebar', () => {
         action: 'update',
       },
     ]);
+  });
+});
+
+describe('assistant proposed when none is recognized', () => {
+  it('is the one of the editor, and none in VS Code itself', () => {
+    expect(editorTools('Cursor')).toEqual(['cursor']);
+    expect(editorTools('Windsurf')).toEqual(['agent-skills']);
+    expect(editorTools('Kiro')).toEqual(['agent-skills']);
+    expect(editorTools('Visual Studio Code')).toEqual([]);
+    expect(editorTools('VSCodium')).toEqual([]);
   });
 });
 

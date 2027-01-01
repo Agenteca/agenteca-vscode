@@ -5,6 +5,17 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.15.0] - 2027-01-01
+
+### Added
+
+- “Check my packages”, in the list of what is installed and in the command palette: looks again at every package of the project with the security rules of today, says which ones have a serious problem or were withdrawn from the catalog, with a button to remove them, and which ones lost files, with a button to put them back. Nothing is changed by the check, and the catalog does not learn what you have.
+
+### Fixed
+
+- A package with a file that you edited by hand could not be updated nor removed: the button “Overwrite these files” did nothing (`ahub` 0.19.0).
+- A file that you edited in one package no longer stops the installation, the update or the removal of another one.
+
 ## [0.14.0] - 2027-01-01
 
 ### Added

@@ -5,11 +5,12 @@ import { t } from './l10n';
 import type { LockReading } from './lock';
 import type { FromWebview, PanelState, ToolId } from './protocol';
 import { type AhubService, type ChangeKind, UserError } from './service';
-import { doneMessage, installedAs, packageView, packView, planView } from './view-model';
+import { checkView, doneMessage, installedAs, packageView, packView, planView } from './view-model';
 import { webviewHtml, webviewOptions } from './webview-host';
 
 const ALL = '*';
 const PACK = 'pack:';
+const CHECK = 'check:';
 
 /**
  * One panel per package (or per pack: several packages, ticked): its content, then the plan of an installation, update or removal,
@@ -31,6 +32,9 @@ class PackagePanel {
   private packData: PackData | undefined;
   /** In a pack, the packages left ticked. */
   private chosen: string[] = [];
+  /** On the page of the check, opens the page of a package with its plan. */
+  act: ((ref: string, name: string, action: 'install' | 'update' | 'remove') => void) | undefined;
+  titleOf: ((ref: string) => string | undefined) | undefined;
   /** In a pack opened by a link, the names of the packages it ticks. */
   only: string[] | undefined;
 
@@ -67,6 +71,7 @@ class PackagePanel {
 
   async load(): Promise<void> {
     if (this.ref === ALL) return;
+    if (this.ref === CHECK) return this.loadCheck();
     if (this.lock.changed()) this.onChanged();
     if (this.ref.startsWith(PACK)) return this.loadPack();
     this.set({ busy: t('Agenteca: reading the package…') });
@@ -123,6 +128,7 @@ class PackagePanel {
   async projectChanged(): Promise<void> {
     if (this.applying) return;
     this.behind = this.held();
+    if (this.ref === CHECK) return this.behind ? undefined : this.loadCheck();
     if (this.behind || !(this.state.pkg || this.packData)) return;
     const read = ++this.reads;
     const installed = await this.service.installed().catch(() => undefined);
@@ -136,6 +142,16 @@ class PackagePanel {
       const there = installedAs(installed, this.identity ?? '', this.ref);
       this.identity = there?.identity ?? this.identity;
       this.set({ pkg: { ...this.state.pkg, installed: there !== undefined }, done });
+    }
+  }
+
+  private async loadCheck(): Promise<void> {
+    this.set({ busy: t('Checking your packages…') });
+    try {
+      const check = checkView(await this.service.check(), this.titleOf);
+      this.set({ check, busy: undefined, error: undefined });
+    } catch (e) {
+      this.set({ busy: undefined, error: e instanceof Error ? e.message : String(e) });
     }
   }
 
@@ -260,6 +276,11 @@ class PackagePanel {
         this.overwrite = this.state.plan?.conflicts ?? [];
         await this.start(this.kind === 'add' ? 'install' : this.kind);
         return;
+      case 'act': {
+        const item = this.state.check?.items.find((i) => i.ref === m.ref);
+        if (item) this.act?.(item.ref, item.title ?? item.name, m.action);
+        return;
+      }
       case 'signIn':
         await this.signIn();
         return;
@@ -279,6 +300,8 @@ class PackagePanel {
 export class PanelManager {
   private readonly panels = new Map<string, PackagePanel>();
   private account: AccountPanel | undefined;
+  /** What the list calls an installed package. */
+  titleOf: ((ref: string) => string | undefined) | undefined;
   /** The package of a link, to show once the user is signed in to the site it comes from. */
   private wanted: string | undefined;
 
@@ -397,6 +420,14 @@ export class PanelManager {
     const account = this.accountPanel();
     this.wanted = ref;
     await account.askFor(server);
+  }
+
+  /** Looks again at what is installed: known traps, files changed or gone, packages that the catalog withdrew. */
+  async openCheck(): Promise<void> {
+    const view = this.create(CHECK, t('Check my packages'), undefined);
+    view.titleOf = (ref) => this.titleOf?.(ref);
+    view.act = (ref, name, action) => void this.open(ref, name, undefined, action, ref);
+    await view.load();
   }
 
   async openUpdateAll(): Promise<void> {

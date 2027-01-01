@@ -6,6 +6,7 @@
   "command.install": "安装包…",
   "command.showPackage": "查看内容",
   "command.update": "更新",
+  "command.check": "检查我的包",
   "command.updateAll": "全部更新",
   "command.remove": "移除",
   "command.account": "账号与私有空间",

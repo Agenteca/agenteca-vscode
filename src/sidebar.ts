@@ -10,6 +10,7 @@ import {
   catalogIdentity,
   installedAs,
   catalogRef,
+  entriesOf,
   installedCards,
   limitLines,
   packCards,
@@ -46,7 +47,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     private readonly service: AhubService,
     private readonly panels: PanelManager,
     private readonly lock: LockReading,
-  ) {}
+  ) {
+    panels.titleOf = (ref) => entriesOf(this.directory)(ref).title;
+  }
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
@@ -178,6 +181,9 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
         return;
       case 'account':
         await this.panels.openAccount();
+        return;
+      case 'check':
+        await this.panels.openCheck();
         return;
       case 'updateAll':
         await this.panels.openUpdateAll();

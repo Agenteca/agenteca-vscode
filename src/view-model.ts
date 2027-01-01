@@ -1,4 +1,6 @@
 import type {
+  AuditData,
+  AuditedPackageData,
   ChangeData,
   InfoData,
   InstalledPackageData,
@@ -11,7 +13,17 @@ import type {
   SpacesData,
 } from '@agenteca/cli/client';
 import { hasChanges } from './model';
-import type { AccountView, Card, PackageView, PackCard, PackView, PlanView, ToolId, Usage } from './protocol';
+import type {
+  AccountView,
+  Card,
+  CheckView,
+  PackageView,
+  PackCard,
+  PackView,
+  PlanView,
+  ToolId,
+  Usage,
+} from './protocol';
 import { t } from './l10n';
 
 /** Pure logic of the webviews, with no dependency on the VS Code API: testable as is. */
@@ -92,7 +104,9 @@ const titled = (title: string | undefined): { title?: string } => (title ? { tit
  * What the catalog says of an installed package, by its identity: its clear name, and the reference
  * under which its page is opened from the catalog, so that both lists lead to the same page.
  */
-function entriesOf(catalog: SearchResultData[]): (identity: string) => { ref?: string; title?: string } {
+export function entriesOf(
+  catalog: SearchResultData[],
+): (identity: string) => { ref?: string; title?: string } {
   const known = new Map(catalog.map((r) => [catalogIdentity(r.source), r]));
   return (identity) => {
     const entry = known.get(identity.toLowerCase());
@@ -432,6 +446,8 @@ export function webviewStrings() {
     update: t('Update'),
     remove: t('Remove'),
     updateAll: t('Update all'),
+    check: t('Check my packages'),
+    repair: t('Put the files back'),
     refresh: t('Refresh'),
     loading: t('Loading…'),
     noResult: t('Agenteca: no package found.'),
@@ -529,6 +545,105 @@ export function webviewStrings() {
 }
 
 /** What to tell once a plan is applied: what is ready, and what to do now. No title: all the packages. */
+const firstOf = (files: string[], shown = 3): string =>
+  files.length > shown
+    ? t('{0} and {1} more', [files.slice(0, shown).join(', '), files.length - shown])
+    : files.join(', ');
+
+/** What looking again at the installed packages found, the dangerous ones first. */
+export function checkView(
+  data: AuditData & { unread?: boolean },
+  titleOf: (ref: string) => string | undefined = () => undefined,
+): CheckView {
+  const dangerous = (p: AuditedPackageData): boolean => p.blocked || p.withdrawn !== undefined;
+  const lines = (p: AuditedPackageData): CheckView['items'][number]['lines'] => [
+    ...(p.withdrawn
+      ? [
+          {
+            tone: 'danger' as const,
+            text: t('The catalog withdrew it, and advises you to remove it.'),
+          },
+        ]
+      : []),
+    ...p.findings
+      .filter((f) => f.severity === 'critical')
+      .slice(0, 3)
+      .map((f) => ({
+        tone: 'danger' as const,
+        text: f.message,
+        detail: f.line ? t('{0}, line {1}', [f.path, f.line]) : f.path,
+      })),
+    ...(!p.direct && dangerous(p)
+      ? [
+          {
+            tone: 'info' as const,
+            text: t('It was installed along with another package: remove that one.'),
+          },
+        ]
+      : []),
+    ...(p.missing.length > 0
+      ? [
+          {
+            tone: 'warning' as const,
+            text: t('Files are missing: it may no longer work.'),
+            detail: firstOf(p.missing),
+          },
+        ]
+      : []),
+    ...(p.edited.length > 0
+      ? [
+          {
+            tone: 'info' as const,
+            text: t('Changed since it was installed. If it was not you, remove it and install it again.'),
+            detail: firstOf(p.edited),
+          },
+        ]
+      : []),
+  ];
+  const bad = data.packages.filter(dangerous);
+  const count = (forms: string, n: number): string => {
+    const [one, more] = forms.split('|');
+    return (n === 1 ? one! : (more ?? one!)).replace('{0}', String(n));
+  };
+  return {
+    tone: bad.length > 0 ? 'danger' : 'ok',
+    text:
+      bad.length > 0
+        ? count(
+            t(
+              '{0} package has a serious problem: remove it.|{0} packages have a serious problem: remove them.',
+            ),
+            bad.length,
+          )
+        : count(
+            t('{0} package checked: no known problem.|{0} packages checked: no known problem.'),
+            data.packages.length,
+          ),
+    notes: [
+      ...(data.unread
+        ? [t('The list of the packages withdrawn from the catalog could not be read: check again later.')]
+        : []),
+      ...(bad.length === 0
+        ? [t('This check recognises known traps. It does not prove that a package is safe.')]
+        : []),
+    ],
+    items: [...bad, ...data.packages.filter((p) => !dangerous(p))]
+      .map((p) => {
+        const ref = p.identity.replace(/^local:/, '');
+        const title = titleOf(ref);
+        return {
+          ref,
+          name: p.name,
+          ...(title ? { title } : {}),
+          lines: lines(p),
+          removable: p.direct && dangerous(p),
+          repairable: p.direct && p.missing.length > 0 && !dangerous(p),
+        };
+      })
+      .filter((i) => i.lines.length > 0),
+  };
+}
+
 export function doneMessage(kind: 'add' | 'update' | 'remove', titles: string[]): string {
   const one = titles.length === 1 ? t('“{0}”', [titles[0]!]) : undefined;
   if (kind === 'remove') return t('{0} is removed.', [one ?? '']);

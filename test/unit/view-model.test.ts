@@ -10,6 +10,7 @@ import {
   editorTools,
   accountView,
   catalogCards,
+  checkView,
   doneMessage,
   installedAs,
   catalogIdentity,
@@ -473,6 +474,56 @@ describe('package panel', () => {
       conflicts: ['c'],
       empty: false,
     });
+  });
+
+  it('says what is wrong in what is installed, the dangerous first, with what to do', () => {
+    const audited = (name: string, more: object = {}) => ({
+      identity: `github.com/a/${name}`,
+      name,
+      direct: true,
+      targets: ['claude'],
+      filesChecked: 1,
+      findings: [],
+      blocked: false,
+      edited: [],
+      missing: [],
+      ...more,
+    });
+    const trap = {
+      severity: 'critical' as const,
+      ruleId: 'P',
+      path: 'SKILL.md',
+      line: 3,
+      column: 1,
+      message: 'A trap.',
+    };
+    const view = (packages: object[], unread = false) =>
+      checkView({ scope: 'project', problems: false, filesChecked: 1, unread, packages } as never);
+
+    expect(view([audited('pdf')])).toMatchObject({
+      tone: 'ok',
+      text: '1 package checked: no known problem.',
+      items: [],
+    });
+    const found = view(
+      [
+        audited('mine', { edited: ['a', 'b', 'c', 'd'] }),
+        audited('torn', { missing: ['x.md'] }),
+        audited('bad', { blocked: true, findings: [trap], missing: ['y.md'] }),
+        audited('below', { direct: false, withdrawn: { registry: 'agenteca' } }),
+      ],
+      true,
+    );
+    expect(found).toMatchObject({ tone: 'danger', text: '2 packages have a serious problem: remove them.' });
+    expect(found.notes).toEqual([expect.stringContaining('could not be read')]);
+    expect(found.items.map((i) => [i.name, i.removable, i.repairable])).toEqual([
+      ['bad', true, false],
+      ['below', false, false],
+      ['mine', false, false],
+      ['torn', false, true],
+    ]);
+    expect(found.items[0]!.lines[0]).toEqual({ tone: 'danger', text: 'A trap.', detail: 'SKILL.md, line 3' });
+    expect(found.items[2]!.lines[0]!.detail).toBe('a, b, c and 1 more');
   });
 
   it('gives the webview every text it shows', () => {

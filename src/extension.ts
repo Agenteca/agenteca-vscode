@@ -93,6 +93,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
       }),
     ),
     vscode.commands.registerCommand('agenteca.account', () => guard(() => panels.openAccount())),
+    vscode.commands.registerCommand('agenteca.check', () => guard(() => panels.openCheck())),
     vscode.commands.registerCommand('agenteca.updateAll', () => guard(() => panels.openUpdateAll())),
     vscode.commands.registerCommand('agenteca.remove', (target?: Target) =>
       guard(async () => {

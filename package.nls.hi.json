@@ -6,6 +6,7 @@
   "command.install": "पैकेज इंस्टॉल करें…",
   "command.showPackage": "सामग्री देखें",
   "command.update": "अपडेट करें",
+  "command.check": "मेरे पैकेज जाँचें",
   "command.updateAll": "सभी अपडेट करें",
   "command.remove": "हटाएँ",
   "command.account": "खाता और निजी स्पेस",

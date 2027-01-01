@@ -9,6 +9,7 @@ import type {
   Card,
   FromWebview,
   PackCard,
+  CheckView,
   PackView,
   PanelState,
   PlanView,
@@ -392,6 +393,13 @@ function renderSidebar(state: SidebarState): void {
           ),
         )
       : null,
+    state.tab === 'installed' && state.installed.length > 0
+      ? h(
+          'div',
+          { class: 'pad' },
+          h('button', { class: 'mini wide', onclick: () => vscode.postMessage({ type: 'check' }) }, s.check),
+        )
+      : null,
     state.loading && list.length === 0
       ? h('p', { class: 'muted pad' }, s.loading)
       : list.length === 0
@@ -756,6 +764,39 @@ const ticks = new Map<string, boolean>();
 /** What the pack ticked: when it changes (another link), the changes no longer count. */
 let proposed = '';
 
+/** What looking again at the installed packages found, with what to do for each. */
+function checkBlock(check: CheckView): HTMLElement {
+  const act = (ref: string, action: 'update' | 'remove') => () =>
+    vscode.postMessage({ type: 'act', ref, action });
+  return h(
+    'div',
+    {},
+    h('p', { class: `notice ${check.tone}`, role: 'status' }, check.text),
+    ...check.notes.map((note) => h('p', { class: 'muted' }, note)),
+    ...check.items.flatMap((item) => [
+      h('h3', {}, item.title ?? item.name),
+      ...item.lines.map((l) =>
+        h(
+          'div',
+          { class: `notice ${l.tone}` },
+          h('p', {}, l.text),
+          l.detail ? h('p', {}, h('code', {}, l.detail)) : null,
+        ),
+      ),
+      item.removable || item.repairable
+        ? h(
+            'div',
+            { class: 'actions' },
+            item.repairable
+              ? h('button', { class: 'btn accent', onclick: act(item.ref, 'update') }, s.repair)
+              : null,
+            item.removable ? h('button', { class: 'btn', onclick: act(item.ref, 'remove') }, s.remove) : null,
+          )
+        : null,
+    ]),
+  );
+}
+
 function packBlock(pack: PackView, redraw: () => void): HTMLElement {
   const now = pack.items
     .filter((i) => i.selected)
@@ -906,6 +947,7 @@ function renderPanel(state: PanelState): void {
 
   let body: HTMLElement | null = null;
   if (state.account) body = accountBlock(state.account);
+  if (state.check) body = checkBlock(state.check);
   if (state.pack) body = packBlock(state.pack, () => renderPanel(state));
   if (pkg && panelTab === 'overview')
     body = h(

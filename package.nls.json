@@ -6,6 +6,7 @@
   "command.install": "Install a Package…",
   "command.showPackage": "Show Content",
   "command.update": "Update",
+  "command.check": "Check My Packages",
   "command.updateAll": "Update All",
   "command.remove": "Remove",
   "command.account": "Account and Private Spaces",

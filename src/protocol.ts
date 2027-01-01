@@ -151,6 +151,27 @@ export interface PlanView {
   empty: boolean;
 }
 
+/** What looking again at the installed packages found. */
+export interface CheckView {
+  /** The answer for all of them. */
+  tone: 'ok' | 'danger';
+  text: string;
+  /** What the answer does not say, or what could not be looked at. */
+  notes: string[];
+  /** The packages there is something to say about, the dangerous ones first. */
+  items: Array<{
+    ref: string;
+    name: string;
+    /** What it does in a few words, from its catalog, as in the list. */
+    title?: string;
+    lines: Array<{ tone: 'info' | 'warning' | 'danger'; text: string; detail?: string }>;
+    /** It is dangerous, and was installed for itself, not along with another one. */
+    removable: boolean;
+    /** Some of its files are gone: an update puts them back. */
+    repairable: boolean;
+  }>;
+}
+
 /** Who is signed in, and what their private spaces let them do. */
 export interface AccountView {
   /**
@@ -178,6 +199,7 @@ export interface PanelState {
   signIn?: boolean;
   pkg?: PackageView;
   pack?: PackView;
+  check?: CheckView;
   plan?: PlanView;
   /** Tools must be chosen: none was detected in the project. */
   chooseTools?: boolean;
@@ -195,6 +217,8 @@ export type FromWebview =
   | { type: 'openPack'; ref: string }
   | { type: 'act'; ref: string; action: 'install' | 'update' | 'remove' }
   | { type: 'updateAll' }
+  /** Looks again at the installed packages, in a panel. */
+  | { type: 'check' }
   | { type: 'refresh' }
   | { type: 'openWeb'; url: string }
   /** `refs`: the packages left ticked in a pack. */

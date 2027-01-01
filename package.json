@@ -2,7 +2,7 @@
   "name": "agenteca",
   "displayName": "Agenteca",
   "description": "%description%",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "publisher": "agenteca",
   "license": "Apache-2.0",
   "homepage": "https://agenteca.org",
@@ -87,6 +87,12 @@
         "title": "%command.update%",
         "category": "Agenteca",
         "icon": "$(arrow-up)"
+      },
+      {
+        "command": "agenteca.check",
+        "title": "%command.check%",
+        "category": "Agenteca",
+        "icon": "$(shield)"
       },
       {
         "command": "agenteca.updateAll",
@@ -195,8 +201,8 @@
     "package": "npm run build && vsce package --no-dependencies"
   },
   "devDependencies": {
-    "@agenteca/cli": "^0.18.0",
-    "@agenteca/core": "^0.16.0",
+    "@agenteca/cli": "^0.19.0",
+    "@agenteca/core": "^0.17.0",
     "@eslint/js": "^9.17.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "^22.10.0",

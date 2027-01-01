@@ -41,6 +41,7 @@ jobs:
           npm run build -w agenteca-core
           npm run build -w agenteca-cli
       - name: Package
+        id: package
         run: npm run package
         working-directory: agenteca-vscode
       - name: Publish to Open VSX
@@ -48,11 +49,13 @@ jobs:
         run: npx -y ovsx@1.4.0 publish --packagePath *.vsix --trusted-publishing --skip-duplicate
         working-directory: agenteca-vscode
       - name: Publish to the Visual Studio Marketplace
-        if: vars.PUBLISH_MARKETPLACE == 'true'
+        # A store that refuses or is down does not hold up the other: the run still ends as failed.
+        if: ${{ !cancelled() && steps.package.outcome == 'success' && vars.PUBLISH_MARKETPLACE == 'true' }}
         run: npx -y @vscode/vsce@4.1.1 publish --packagePath *.vsix --oidc --skip-duplicate
         working-directory: agenteca-vscode
       - name: GitHub release
-        run: gh release create "$GITHUB_REF_NAME" *.vsix --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md." --verify-tag
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        run: gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" *.vsix --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md." --verify-tag
         working-directory: agenteca-vscode
         env:
           GH_TOKEN: ${{ github.token }}

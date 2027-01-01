@@ -1023,7 +1023,11 @@ function renderPanel(state: PanelState): void {
       head,
       state.account ? null : busy,
       state.error
-        ? h('p', { class: state.signIn ? 'notice' : 'notice danger', role: 'alert' }, state.error)
+        ? h(
+            'p',
+            { class: state.signIn || state.openFolder ? 'notice' : 'notice danger', role: 'alert' },
+            state.error,
+          )
         : null,
       state.signIn
         ? h(
@@ -1033,6 +1037,17 @@ function renderPanel(state: PanelState): void {
               'button',
               { class: 'btn accent', onclick: () => vscode.postMessage({ type: 'signIn' }) },
               s.signIn,
+            ),
+          )
+        : null,
+      state.error && state.openFolder
+        ? h(
+            'div',
+            { class: 'actions' },
+            h(
+              'button',
+              { class: 'btn accent', onclick: () => vscode.postMessage({ type: 'openFolder' }) },
+              s.openFolder,
             ),
           )
         : null,

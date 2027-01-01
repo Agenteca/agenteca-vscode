@@ -200,6 +200,8 @@ export interface PanelState {
   account?: AccountView;
   /** What is asked for is in a private space, and nobody is signed in. */
   signIn?: boolean;
+  /** Installing needs a project, and no folder is open. */
+  openFolder?: boolean;
   pkg?: PackageView;
   pack?: PackView;
   check?: CheckView;
@@ -236,6 +238,7 @@ export type FromWebview =
   | { type: 'openGitHub' }
   | { type: 'signOut'; registry?: string }
   | { type: 'readSpaces' }
+  | { type: 'openFolder' }
   | { type: 'overwrite' }
   | { type: 'cancel' };
 

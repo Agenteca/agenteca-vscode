@@ -116,6 +116,7 @@ class PackagePanel {
           ? e.message
           : String(e),
       signIn: signIn || undefined,
+      openFolder: (e instanceof UserError && e.code === 'NO_WORKSPACE') || undefined,
     });
   }
 
@@ -283,6 +284,10 @@ class PackagePanel {
       }
       case 'signIn':
         await this.signIn();
+        return;
+      case 'openFolder':
+        // The window starts again in that folder.
+        await vscode.commands.executeCommand('vscode.openFolder');
         return;
       case 'cancel':
         this.overwrite = [];

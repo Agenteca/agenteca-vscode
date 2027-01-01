@@ -5,6 +5,12 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.5] - 2027-01-01
+
+### Fixed
+
+- Installing without an open folder: the message “Open a project folder to use Agenteca” now comes with a button to open one.
+
 ## [0.16.4] - 2027-01-01
 
 ### Added

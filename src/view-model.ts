@@ -514,6 +514,7 @@ export function webviewStrings() {
       'Sign in to see and install the packages of the private space of your company, with the account you use on agenteca.org. The public catalog needs no account.',
     ),
     signIn: t('Sign in'),
+    openFolder: t('Open a folder'),
     signInPublic: t('Sign in to agenteca.org'),
     signInAgain: t('Sign in again'),
     signInEnded: t('Your sign-in has ended.'),

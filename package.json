@@ -2,7 +2,7 @@
   "name": "agenteca",
   "displayName": "Agenteca – Agent Skills & MCP Manager for Claude Code, Copilot, Codex",
   "description": "%description%",
-  "version": "0.16.3",
+  "version": "0.16.4",
   "publisher": "agenteca",
   "license": "Apache-2.0",
   "homepage": "https://agenteca.org",
@@ -198,7 +198,64 @@
           "markdownDescription": "%config.tools%"
         }
       }
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "start",
+        "title": "%walkthrough.title%",
+        "description": "%walkthrough.description%",
+        "steps": [
+          {
+            "id": "catalog",
+            "title": "%walkthrough.catalog.title%",
+            "description": "%walkthrough.catalog.text%",
+            "media": {
+              "image": "media/walkthrough/page.webp",
+              "altText": "%walkthrough.catalog.alt%"
+            },
+            "completionEvents": [
+              "onView:agenteca.sidebar"
+            ]
+          },
+          {
+            "id": "skill",
+            "title": "%walkthrough.skill.title%",
+            "description": "%walkthrough.skill.text%",
+            "media": {
+              "image": "media/walkthrough/plan.webp",
+              "altText": "%walkthrough.skill.alt%"
+            },
+            "completionEvents": [
+              "onCommand:agenteca.showPackage"
+            ]
+          },
+          {
+            "id": "pack",
+            "title": "%walkthrough.pack.title%",
+            "description": "%walkthrough.pack.text%",
+            "media": {
+              "image": "media/walkthrough/pack.webp",
+              "altText": "%walkthrough.pack.alt%"
+            },
+            "completionEvents": [
+              "onStepSelected"
+            ]
+          },
+          {
+            "id": "check",
+            "title": "%walkthrough.check.title%",
+            "description": "%walkthrough.check.text%",
+            "media": {
+              "image": "media/walkthrough/check.webp",
+              "altText": "%walkthrough.check.alt%"
+            },
+            "completionEvents": [
+              "onCommand:agenteca.check"
+            ]
+          }
+        ]
+      }
+    ]
   },
   "capabilities": {
     "untrustedWorkspaces": {

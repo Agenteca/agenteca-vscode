@@ -11,5 +11,19 @@
   "command.remove": "Remove",
   "command.account": "Account and Private Spaces",
   "config.ahubPath": "Path of an `ahub` command to use instead of the one included in the extension (for example a newer version installed with `npm install -g @agenteca/cli`). Leave empty to use the included one.",
-  "config.tools": "Target tools at installation. Empty: those declared in `apm.yml`, otherwise those detected in the project."
+  "config.tools": "Target tools at installation. Empty: those declared in `apm.yml`, otherwise those detected in the project.",
+  "walkthrough.title": "Get started with Agenteca",
+  "walkthrough.description": "Give your AI assistant new skills in a few clicks.",
+  "walkthrough.catalog.title": "Open the catalog",
+  "walkthrough.catalog.text": "More than 390 free packages for your AI assistant: documents, design, code review, data, marketing… Search, or filter by assistant.\n[Open the catalog](command:agenteca.sidebar.focus)\nYou will find it again behind the Agenteca icon, in the bar at the side.",
+  "walkthrough.skill.title": "Install your first skill",
+  "walkthrough.skill.text": "A skill goes into a project: open its folder first.\n[Open a folder](command:vscode.openFolder)\nThen look at an example and press Install. You see what will be added, and nothing is written before you agree.\n[See an example](command:agenteca.showPackage?%5B%7B%22ref%22%3A%22frontend-design%40agenteca%22%2C%22name%22%3A%22frontend-design%22%7D%5D)\nAfterwards, open a new conversation with your assistant and ask for it in your own words.",
+  "walkthrough.pack.title": "Or take a whole pack for your job",
+  "walkthrough.pack.text": "Software development, marketing, human resources, small business… In the Packs tab, choose a job and tick what you want to do.\n[Open the catalog](command:agenteca.sidebar.focus)",
+  "walkthrough.check.title": "Check what you have installed",
+  "walkthrough.check.text": "Agenteca warns you when something you installed is a known trap or was withdrawn from the catalog. You can also look whenever you want.\n[Check my packages](command:agenteca.check)",
+  "walkthrough.catalog.alt": "The catalog, with the page of a skill",
+  "walkthrough.skill.alt": "The plan shown before an installation",
+  "walkthrough.pack.alt": "A pack for software development, with tasks to tick",
+  "walkthrough.check.alt": "The check of what is installed"
 }

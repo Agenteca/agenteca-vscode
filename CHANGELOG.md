@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.16.4] - 2027-01-01
+
+### Added
+
+- A short guided tour opens after the installation: open the catalog, install a first skill, take a pack for a job, check what is installed. It is also in the welcome page of the editor.
+
+### Fixed
+
+- “Check My Packages” says that no package is installed yet, instead of “0 packages checked: no known problem”.
+
 ## [0.16.3] - 2027-01-01
 
 ### Changed

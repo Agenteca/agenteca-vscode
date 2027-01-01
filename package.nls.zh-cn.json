@@ -11,5 +11,19 @@
   "command.remove": "移除",
   "command.account": "账号与私有空间",
   "config.ahubPath": "要使用的 `ahub` 命令路径，用于替代扩展自带的命令（例如通过 `npm install -g @agenteca/cli` 安装的较新版本）。留空则使用自带的命令。",
-  "config.tools": "安装时的目标工具。留空：使用 `apm.yml` 中声明的工具，否则使用在项目中检测到的工具。"
+  "config.tools": "安装时的目标工具。留空：使用 `apm.yml` 中声明的工具，否则使用在项目中检测到的工具。",
+  "walkthrough.title": "Agenteca 入门",
+  "walkthrough.description": "点几下，就能让你的 AI 助手学会新技能。",
+  "walkthrough.catalog.title": "打开目录",
+  "walkthrough.catalog.text": "390 多个免费的包，供你的 AI 助手使用：文档、设计、代码审查、数据、营销……可以搜索，也可以按助手筛选。\n[打开目录](command:agenteca.sidebar.focus)\n以后点击侧边栏中的 Agenteca 图标即可再次打开。",
+  "walkthrough.skill.title": "安装你的第一个技能",
+  "walkthrough.skill.text": "技能会安装到项目中：请先打开项目文件夹。\n[打开文件夹](command:vscode.openFolder)\n然后看一个示例并点击“安装”。你会先看到将要添加的内容，未经你同意不会写入任何文件。\n[查看示例](command:agenteca.showPackage?%5B%7B%22ref%22%3A%22frontend-design%40agenteca%22%2C%22name%22%3A%22frontend-design%22%7D%5D)\n安装后，与你的助手开始新的对话，用自己的话提出要求即可。",
+  "walkthrough.pack.title": "或者为你的工作选择整套扩展包",
+  "walkthrough.pack.text": "软件开发、营销、人力资源、小型企业……在“扩展包”标签页中选择一种工作，勾选你想做的事。\n[打开目录](command:agenteca.sidebar.focus)",
+  "walkthrough.check.title": "检查已安装的内容",
+  "walkthrough.check.text": "如果你安装的包是已知陷阱，或已从目录中撤下，Agenteca 会提醒你。你也可以随时自行检查。\n[检查我的包](command:agenteca.check)",
+  "walkthrough.catalog.alt": "目录，以及一个技能的页面",
+  "walkthrough.skill.alt": "安装前显示的计划",
+  "walkthrough.pack.alt": "软件开发扩展包，可勾选任务",
+  "walkthrough.check.alt": "检查已安装的内容"
 }

@@ -601,6 +601,9 @@ export function checkView(
         ]
       : []),
   ];
+  // Nothing installed is not a check passed.
+  if (data.packages.length === 0)
+    return { tone: 'info', text: t('No package is installed here yet.'), notes: [], items: [] };
   const bad = data.packages.filter(dangerous);
   const count = (forms: string, n: number): string => {
     const [one, more] = forms.split('|');

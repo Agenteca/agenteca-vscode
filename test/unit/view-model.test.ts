@@ -511,6 +511,12 @@ describe('package panel', () => {
     const view = (packages: object[], unread = false) =>
       checkView({ scope: 'project', problems: false, filesChecked: 1, unread, packages } as never);
 
+    expect(view([])).toEqual({
+      tone: 'info',
+      text: 'No package is installed here yet.',
+      notes: [],
+      items: [],
+    });
     expect(view([audited('pdf')])).toMatchObject({
       tone: 'ok',
       text: '1 package checked: no known problem.',

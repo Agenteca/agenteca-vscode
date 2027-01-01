@@ -11,5 +11,19 @@
   "command.remove": "Quitar",
   "command.account": "Cuenta y espacios privados",
   "config.ahubPath": "Ruta de un comando `ahub` que se usará en lugar del incluido en la extensión (por ejemplo, una versión más reciente instalada con `npm install -g @agenteca/cli`). Déjelo vacío para usar el incluido.",
-  "config.tools": "Herramientas de destino en la instalación. Vacío: las declaradas en `apm.yml`; si no, las detectadas en el proyecto."
+  "config.tools": "Herramientas de destino en la instalación. Vacío: las declaradas en `apm.yml`; si no, las detectadas en el proyecto.",
+  "walkthrough.title": "Primeros pasos con Agenteca",
+  "walkthrough.description": "Dale nuevas habilidades a tu asistente de IA en unos clics.",
+  "walkthrough.catalog.title": "Abrir el catálogo",
+  "walkthrough.catalog.text": "Más de 390 paquetes gratuitos para tu asistente de IA: documentos, diseño, revisión de código, datos, marketing… Busca o filtra por asistente.\n[Abrir el catálogo](command:agenteca.sidebar.focus)\nLo encontrarás de nuevo tras el icono de Agenteca, en la barra lateral.",
+  "walkthrough.skill.title": "Instalar tu primera habilidad",
+  "walkthrough.skill.text": "Una habilidad va en un proyecto: abre primero su carpeta.\n[Abrir una carpeta](command:vscode.openFolder)\nLuego mira un ejemplo y pulsa Instalar. Verás lo que se va a añadir, y no se escribe nada sin tu acuerdo.\n[Ver un ejemplo](command:agenteca.showPackage?%5B%7B%22ref%22%3A%22frontend-design%40agenteca%22%2C%22name%22%3A%22frontend-design%22%7D%5D)\nDespués, abre una conversación nueva con tu asistente y pídeselo con tus palabras.",
+  "walkthrough.pack.title": "O elegir un pack completo para tu trabajo",
+  "walkthrough.pack.text": "Desarrollo, marketing, recursos humanos, pequeña empresa… En la pestaña Packs, elige un trabajo y marca lo que quieres hacer.\n[Abrir el catálogo](command:agenteca.sidebar.focus)",
+  "walkthrough.check.title": "Comprobar lo que has instalado",
+  "walkthrough.check.text": "Agenteca te avisa cuando un paquete instalado es una trampa conocida o se ha retirado del catálogo. También puedes mirarlo cuando quieras.\n[Comprobar mis paquetes](command:agenteca.check)",
+  "walkthrough.catalog.alt": "El catálogo, con la ficha de una habilidad",
+  "walkthrough.skill.alt": "El plan que se muestra antes de una instalación",
+  "walkthrough.pack.alt": "Un pack para el desarrollo, con tareas para marcar",
+  "walkthrough.check.alt": "La comprobación de lo instalado"
 }

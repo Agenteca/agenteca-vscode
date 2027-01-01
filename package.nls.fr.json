@@ -11,5 +11,19 @@
   "command.remove": "Retirer",
   "command.account": "Compte et espaces privés",
   "config.ahubPath": "Chemin d’une commande `ahub` à utiliser à la place de celle incluse dans l’extension (par exemple une version plus récente installée avec `npm install -g @agenteca/cli`). Laissez vide pour utiliser celle incluse.",
-  "config.tools": "Outils visés à l'installation. Vide : ceux déclarés dans `apm.yml`, sinon ceux détectés dans le projet."
+  "config.tools": "Outils visés à l'installation. Vide : ceux déclarés dans `apm.yml`, sinon ceux détectés dans le projet.",
+  "walkthrough.title": "Premiers pas avec Agenteca",
+  "walkthrough.description": "Donnez de nouvelles compétences à votre assistant IA en quelques clics.",
+  "walkthrough.catalog.title": "Ouvrir le catalogue",
+  "walkthrough.catalog.text": "Plus de 390 paquets gratuits pour votre assistant IA : documents, design, relecture de code, données, marketing… Cherchez, ou filtrez par assistant.\n[Ouvrir le catalogue](command:agenteca.sidebar.focus)\nVous le retrouverez derrière l’icône Agenteca, dans la barre sur le côté.",
+  "walkthrough.skill.title": "Installer votre première compétence",
+  "walkthrough.skill.text": "Une compétence va dans un projet : ouvrez d’abord son dossier.\n[Ouvrir un dossier](command:vscode.openFolder)\nRegardez ensuite un exemple et appuyez sur Installer. Vous voyez ce qui sera ajouté, et rien n’est écrit avant votre accord.\n[Voir un exemple](command:agenteca.showPackage?%5B%7B%22ref%22%3A%22frontend-design%40agenteca%22%2C%22name%22%3A%22frontend-design%22%7D%5D)\nEnsuite, ouvrez une nouvelle conversation avec votre assistant et demandez-le-lui avec vos mots.",
+  "walkthrough.pack.title": "Ou prendre un pack entier pour votre métier",
+  "walkthrough.pack.text": "Développement, marketing, ressources humaines, petite entreprise… Dans l’onglet Packs, choisissez un métier et cochez ce que vous voulez faire.\n[Ouvrir le catalogue](command:agenteca.sidebar.focus)",
+  "walkthrough.check.title": "Vérifier ce que vous avez installé",
+  "walkthrough.check.text": "Agenteca vous prévient quand un paquet installé est un piège connu ou a été retiré du catalogue. Vous pouvez aussi regarder quand vous voulez.\n[Vérifier mes paquets](command:agenteca.check)",
+  "walkthrough.catalog.alt": "Le catalogue, avec la fiche d’une compétence",
+  "walkthrough.skill.alt": "Le plan montré avant une installation",
+  "walkthrough.pack.alt": "Un pack pour le développement, avec des tâches à cocher",
+  "walkthrough.check.alt": "La vérification de ce qui est installé"
 }

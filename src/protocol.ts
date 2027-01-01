@@ -157,7 +157,7 @@ export interface PlanView {
 /** What looking again at the installed packages found. */
 export interface CheckView {
   /** The answer for all of them. */
-  tone: 'ok' | 'danger';
+  tone: 'ok' | 'info' | 'danger';
   text: string;
   /** What the answer does not say, or what could not be looked at. */
   notes: string[];

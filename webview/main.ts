@@ -298,18 +298,35 @@ function usageChips(state: SidebarState): HTMLElement {
   );
 }
 
-/** What to do about an error: the page that solves it, then another try. */
-const fixButtons = (fix: NonNullable<SidebarState['fix']>): HTMLElement =>
-  h(
-    'div',
-    { class: 'actions pad' },
-    h(
-      'button',
-      { class: 'btn accent', onclick: () => vscode.postMessage({ type: 'openWeb', url: fix.url }) },
-      fix.text,
-    ),
-    h('button', { class: 'btn', onclick: () => vscode.postMessage({ type: 'refresh' }) }, fix.again),
-  );
+/** What to do about an error: do it for the person, open the page that solves it, or try again. */
+const fixBlock = (fix: NonNullable<SidebarState['fix']>): HTMLElement =>
+  fix.busy
+    ? h('p', { class: 'notice', role: 'status' }, fix.busy)
+    : h(
+        'div',
+        { class: 'pad' },
+        fix.note ? h('p', { class: 'muted' }, fix.note) : null,
+        h(
+          'div',
+          { class: 'actions' },
+          fix.get
+            ? h(
+                'button',
+                { class: 'btn accent', onclick: () => vscode.postMessage({ type: 'getNode' }) },
+                fix.get,
+              )
+            : null,
+          h(
+            'button',
+            {
+              class: fix.get ? 'btn' : 'btn accent',
+              onclick: () => vscode.postMessage({ type: 'openWeb', url: fix.url }),
+            },
+            fix.text,
+          ),
+          h('button', { class: 'btn', onclick: () => vscode.postMessage({ type: 'refresh' }) }, fix.again),
+        ),
+      );
 
 function renderSidebar(state: SidebarState): void {
   sidebar = state;
@@ -390,10 +407,10 @@ function renderSidebar(state: SidebarState): void {
         tab('updates', s.updatesTab, state.updates.length),
       ),
     ),
-    state.error
+    state.error && !state.fix?.busy
       ? h('p', { class: state.fix ? 'notice' : 'notice danger', role: 'alert' }, state.error)
       : null,
-    state.error && state.fix ? fixButtons(state.fix) : null,
+    state.error && state.fix ? fixBlock(state.fix) : null,
     state.alert
       ? h(
           'div',

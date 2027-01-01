@@ -73,7 +73,16 @@ export interface SidebarState {
   loading: boolean;
   error?: string;
   /** What puts the error right, in the JetBrains plugin: a page to open, then another try. */
-  fix?: { text: string; url: string; again: string };
+  fix?: {
+    text: string;
+    url: string;
+    again: string;
+    /** Offers to do it for the person, after [note] said what that means. */
+    get?: string;
+    note?: string;
+    /** It is being done: nothing to click. */
+    busy?: string;
+  };
   catalog: Card[];
   packs: PackCard[];
   installed: Card[];
@@ -228,6 +237,8 @@ export type FromWebview =
   | { type: 'check' }
   | { type: 'refresh' }
   | { type: 'openWeb'; url: string }
+  /** In the JetBrains plugin: download Node.js. */
+  | { type: 'getNode' }
   /** `refs`: the packages left ticked in a pack. */
   | { type: 'plan'; action: 'install' | 'update' | 'remove'; tools?: ToolId[]; refs?: string[] }
   | { type: 'apply'; planHash: string }

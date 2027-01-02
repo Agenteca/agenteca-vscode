@@ -6,6 +6,7 @@ import type { FromWebview, SidebarState } from './protocol';
 import type { AhubService } from './service';
 import { UserError } from './service';
 import {
+  CODE_PACKS,
   catalogCards,
   catalogIdentity,
   installedAs,
@@ -17,6 +18,8 @@ import {
   limitLines,
   unreachable,
   packCards,
+  packNames,
+  putFirst,
   updateCards,
   usages,
 } from './view-model';
@@ -106,7 +109,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     };
     let error: string | undefined;
     const { query } = this.state;
-    const [installed, outdated, found, packs, whole, account] = await Promise.all([
+    const [installed, outdated, found, packs, whole, account, code] = await Promise.all([
       this.service.installed().catch((e: unknown) => ((error ??= failure(e)), [])),
       this.service.outdated().catch((e: unknown) => ((error ??= failure(e)), [])),
       this.service.search(query).catch((e: unknown) => ((error ??= failure(e)), undefined)),
@@ -116,10 +119,12 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       query && this.directory.length === 0 ? this.service.search('').catch(() => undefined) : undefined,
       // Who is signed in: read on this computer, and only sent where there is a private space.
       this.service.spaces().catch(() => undefined),
+      // What an editor shows first when nothing is searched; without it, the order of the catalog.
+      query ? undefined : this.service.pack('development@agenteca').catch(() => undefined),
     ]);
     if (id !== this.loadId) return;
     this.installedData = installed;
-    this.results = found?.results ?? [];
+    this.results = putFirst(found?.results ?? [], packNames(code));
     this.directory = (query ? whole : found)?.results ?? this.directory;
     const foundUsages = usages(this.results);
     const usage = foundUsages.some((u) => u.tag === this.state.usage) ? this.state.usage : undefined;
@@ -130,7 +135,7 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
       usage,
       loading: false,
       ...(error ? { error } : { error: undefined }),
-      packs: packCards(packs),
+      packs: packCards(putFirst(packs, CODE_PACKS)),
       installed: installedCards(installed, this.directory),
       updates: updateCards(outdated, this.directory),
       catalog: this.filtered(),

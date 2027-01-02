@@ -7,6 +7,7 @@ import type {
 } from '@agenteca/cli/client';
 import { describe, expect, it } from 'vitest';
 import {
+  CODE_PACKS,
   accountView,
   catalogCards,
   catalogIdentity,
@@ -18,8 +19,10 @@ import {
   limitLines,
   packageView,
   packCards,
+  packNames,
   packView,
   planView,
+  putFirst,
   unreachable,
   updateCards,
   usageLabel,
@@ -601,5 +604,51 @@ describe('without the catalog', () => {
     expect(unreachable({ results: [], failures: [] })).toBeUndefined();
     expect(unreachable({ results: [{}], failures })).toBeUndefined();
     expect(unreachable(undefined)).toBeUndefined();
+  });
+});
+
+describe('what an editor shows first', () => {
+  const entry = (name: string, more: object = {}) => ({ name, registry: 'agenteca', ...more });
+  const names = (list: { name: string }[]) => list.map((e) => e.name);
+
+  it('puts the packs for those who write code before the others, which keep their order', () => {
+    const packs = ['everyday-life', 'sales', 'data', 'development', 'legal', 'security'].map((n) => entry(n));
+    expect(names(putFirst(packs, CODE_PACKS))).toEqual([
+      'development',
+      'security',
+      'data',
+      'everyday-life',
+      'sales',
+      'legal',
+    ]);
+    expect(names(packs)[0]).toBe('everyday-life');
+  });
+
+  it('does not move what comes from a private space or from another catalog', () => {
+    const list = [
+      entry('ours', { space: { name: 'acme' } }),
+      entry('docx'),
+      entry('code-review', { registry: 'acme' }),
+      entry('pdf'),
+      entry('code-review'),
+    ];
+    expect(putFirst(list, ['code-review'])).toEqual([list[0], list[4], list[2], list[1], list[3]]);
+  });
+
+  it('changes nothing without the pack, and loses nothing with it', () => {
+    const list = [entry('docx'), entry('pdf')];
+    expect(putFirst(list, packNames(undefined))).toEqual(list);
+    expect(putFirst(list, ['not-listed', 'pdf'])).toHaveLength(2);
+  });
+
+  it('follows the order of the pack: its packages, its other tasks, then the software', () => {
+    const pack = {
+      packages: [entry('superpowers', { choice: { kind: 'task', selected: true } })],
+      offered: [
+        entry('github', { choice: { kind: 'app', selected: false } }),
+        entry('tdd', { choice: { kind: 'task', selected: false } }),
+      ],
+    } as unknown as PackData;
+    expect(packNames(pack)).toEqual(['superpowers', 'tdd', 'github']);
   });
 });

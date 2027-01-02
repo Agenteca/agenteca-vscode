@@ -242,6 +242,30 @@ export function accountView({
   };
 }
 
+/** The packs for those who write code, which an editor shows before the others. */
+export const CODE_PACKS = ['development', 'security', 'cloud', 'mobile', 'data'];
+
+/**
+ * The entries of the public catalog, those that `names` lists first and in its order. The others follow
+ * as they were; those of a private space or of another catalog do not move.
+ */
+export function putFirst<T extends { name: string; registry: string; space?: unknown }>(
+  entries: T[],
+  names: string[],
+): T[] {
+  const open = (e: T) => e.registry === 'agenteca' && !e.space;
+  const rank = (e: T) => (names.includes(e.name) ? names.indexOf(e.name) : names.length);
+  const sorted = entries.filter(open).sort((a, b) => rank(a) - rank(b));
+  return entries.map((e) => (open(e) ? sorted.shift()! : e));
+}
+
+/** The packages of a pack in the order it shows them: what it installs, the other tasks, the software. */
+export function packNames(pack?: PackData): string[] {
+  const all = [...(pack?.packages ?? []), ...(pack?.offered ?? [])];
+  const isApp = (r: SearchResultData) => r.choice?.kind === 'app';
+  return [...all.filter((r) => !isApp(r)), ...all.filter(isApp)].map((r) => r.name);
+}
+
 /** The packs of the catalogs, as lines of the list. */
 export function packCards(packs: PackData[]): PackCard[] {
   return packs.map((p) => ({

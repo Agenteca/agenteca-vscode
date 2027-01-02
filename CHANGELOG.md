@@ -5,6 +5,13 @@ This project follows [Semantic Versioning](https://semver.org/) and the
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-02
+
+### Changed
+
+- What serves those who write code comes first: the packs for development, security, cloud, mobile and data, and the extensions of the development pack. Nothing is hidden: the others follow, and a search is sorted as before.
+- With `ahub` 0.20.2.
+
 ## [0.16.9] - 2027-01-01
 
 ### Fixed
